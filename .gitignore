@@ -1,0 +1,38 @@
+# ── secrets: never committed, never deployed ──────────────────
+/secrets/
+.env
+.env.*
+!.env.example
+migration/.env.local
+migration/export/
+
+# ── installed dependencies ────────────────────────────────────
+node_modules/
+.pnpm-store/
+
+# ── large local-only trees ────────────────────────────────────
+# APP/ is the Electron desktop app with its own node_modules (2.3 GB);
+# downloads/ holds installers (568 MB) that are re-generated, not source.
+APP/
+.build/
+downloads/
+preview/
+audit/
+.cloud-attachments/
+.freebuff/
+.vercel/
+desktop/node_modules/
+
+# ── installers and archives ───────────────────────────────────
+*.zip
+*.tar.gz
+*.tgz
+*.log
+
+# ── local database dumps (real user data) ─────────────────────
+backups/
+
+# ── editor / OS noise ─────────────────────────────────────────
+.vscode/
+.DS_Store
+Thumbs.db

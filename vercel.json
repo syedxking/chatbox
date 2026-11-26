@@ -1,0 +1,165 @@
+{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()"
+        },
+        {
+          "key": "X-DNS-Prefetch-Control",
+          "value": "off"
+        },
+        {
+          "key": "X-Permitted-Cross-Domain-Policies",
+          "value": "none"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-JIVo5n6wPraVOLneno4mRCynm17DgoKJquGyU01a50M=' 'sha256-pJMtDAvNgee0huB80MebRBKG8/o9fqc26NPMIa4O2sc=' 'sha256-1kVDFzJk0QSyIJ7zqV0sZJ6O0IAsClG4ThYaI992jlk=' 'sha256-ILDIu5IFcORJBxXonCTGUi/nV4K/sqGgcZU3nh0AfwQ=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc=' 'sha256-GZIcz60Uwd6wT3vaYke/atSr53TehbYAPepOa3d03Vw=' blob: https://challenges.cloudflare.com https://static.cloudflareinsights.com https://www.gstatic.com https://*.gstatic.com https://apis.google.com https://accounts.google.com https://*.googleapis.com https://us-assets.i.posthog.com https://us.i.posthog.com https://js-de.sentry-cdn.com https://browser.sentry-cdn.com https://big-satyr-2688.clerk.accounts.dev https://img.clerk.com https://clerk.chatbox.dpdns.org; style-src 'self' 'sha256-1YJBp4yPsE2pRxwbn013TNhGUsczqru6tMIBSwsZQnM=' https://fonts.googleapis.com https://*.gstatic.com 'sha256-EbDIsAwawfNBDlPl3ZdonG1yqcGxMDVH28FWYgx6Uzo=' 'sha256-ohCWUrIsKwX9slQy6+LA8baT+6hwcj0qCyqo3AGOGyU=' 'sha256-uJO1SnS9T7HhBWhC4D7GjM9UQIW9vO9NQvwtOiX98qM=' 'sha256-cY6rx3PGhKtuem7SGIkHw78F487U8Ui9+0F5bhKjyJQ=' 'sha256-kwgEglvD9nmQbATb0ecDb7tE0iSobDz9HuCA4UZkK7A='; img-src 'self' data: blob: https://*.clerk.accounts.dev https://*.googleusercontent.com https://www.gstatic.com https://*.gstatic.com https://*.googleapis.com https://lh3.googleusercontent.com https://clerk.chatbox.dpdns.org; font-src 'self' https://fonts.gstatic.com https://*.gstatic.com data:; connect-src 'self' blob: data: https://api.groq.com https://challenges.cloudflare.com https://cloudflareinsights.com https://*.clerk.accounts.dev https://www.google.com https://apis.google.com https://*.googleapis.com https://www.gstatic.com https://*.gstatic.com https://accounts.google.com https://www.googleapis.com wss://*.gstatic.com https://us.i.posthog.com https://us-assets.i.posthog.com https://o4512442827735040.ingest.de.sentry.io https://api.uptimerobot.com https://uqwfppbgvsjjxwqkjdcv.supabase.co wss://uqwfppbgvsjjxwqkjdcv.supabase.co https://big-satyr-2688.clerk.accounts.dev https://img.clerk.com https://cloudflare-dns.com https://clerk.chatbox.dpdns.org; frame-src 'self' https://challenges.cloudflare.com https://*.clerk.accounts.dev https://accounts.google.com https://*.google.com https://big-satyr-2688.clerk.accounts.dev https://clerk.chatbox.dpdns.org; worker-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; media-src 'self' blob: data:; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
+    {
+      "source": "/(admin\\.js|copy1\\.js|style\\.css|admin\\.css|sw\\.js)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/dist/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/js/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/static/:path(.*)",
+      "destination": "https://us-assets.i.posthog.com/static/:path"
+    },
+    {
+      "source": "/array/:path(.*)",
+      "destination": "https://us-assets.i.posthog.com/array/:path"
+    },
+    {
+      "source": "/e",
+      "destination": "https://us.i.posthog.com/e"
+    },
+    {
+      "source": "/e/:path(.*)",
+      "destination": "https://us.i.posthog.com/e/:path"
+    },
+    {
+      "source": "/i",
+      "destination": "https://us.i.posthog.com/i"
+    },
+    {
+      "source": "/i/:path(.*)",
+      "destination": "https://us.i.posthog.com/i/:path"
+    },
+    {
+      "source": "/s",
+      "destination": "https://us.i.posthog.com/s"
+    },
+    {
+      "source": "/s/:path(.*)",
+      "destination": "https://us.i.posthog.com/s/:path"
+    },
+    {
+      "source": "/decide",
+      "destination": "https://us.i.posthog.com/decide"
+    },
+    {
+      "source": "/decide/:path(.*)",
+      "destination": "https://us.i.posthog.com/decide/:path"
+    },
+    {
+      "source": "/flags",
+      "destination": "https://us.i.posthog.com/flags"
+    },
+    {
+      "source": "/flags/:path(.*)",
+      "destination": "https://us.i.posthog.com/flags/:path"
+    },
+    {
+      "source": "/ingest/:path(.*)",
+      "destination": "https://us.i.posthog.com/ingest/:path"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/downloads/ChatBox-1.0.0-win-x64.zip",
+      "destination": "https://saschatbox.web.app/downloads/ChatBox-1.0.0-win-x64.zip",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/chatbox-1.0.0-linux-x64.tar.gz",
+      "destination": "https://saschatbox.web.app/downloads/chatbox-1.0.0-linux-x64.tar.gz",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/ChatBox-1.1.0-win-x64.zip",
+      "destination": "https://chatbox-downloads.web.app/downloads/ChatBox-1.1.0-win-x64.zip",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/chatbox-1.1.0-linux-x64.tar.gz",
+      "destination": "https://chatbox-downloads.web.app/downloads/chatbox-1.1.0-linux-x64.tar.gz",
+      "permanent": false
+    }
+  ]
+}

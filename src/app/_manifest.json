@@ -1,0 +1,20 @@
+[
+  "00-imports.js",
+  "10-dom.js",
+  "20-state.js",
+  "30-sound.js",
+  "35-shell.js",
+  "40-roles.js",
+  "45-presence.js",
+  "50-auth.js",
+  "55-login.js",
+  "60-accounts.js",
+  "65-people.js",
+  "66-conversation-search.js",
+  "70-profile.js",
+  "80-chat.js",
+  "85-media.js",
+  "88-groups.js",
+  "90-helpers.js",
+  "99-registry.js"
+]

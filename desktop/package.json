@@ -1,0 +1,57 @@
+{
+  "name": "chatbox-desktop",
+  "productName": "ChatBox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ChatBox — private messaging for friends and groups",
+  "author": "ChatBox",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:linux": "electron-builder --linux AppImage deb --publish never",
+    "dist:win": "electron-builder --win zip --publish never",
+    "dist:all": "electron-builder --linux AppImage deb --win zip --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.chatbox.app",
+    "productName": "ChatBox",
+    "copyright": "Copyright © 2026 ChatBox",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "build/icon.png"
+    ],
+    "extraMetadata": {
+      "main": "main.js"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Network;Chat;InstantMessaging",
+      "icon": "build/icon.png",
+      "desktop": {
+        "Name": "ChatBox",
+        "Comment": "Private messaging for friends and groups",
+        "Categories": "Network;Chat;InstantMessaging;"
+      },
+      "executableName": "chatbox",
+      "synopsis": "ChatBox desktop client"
+    },
+    "deb": {
+      "depends": ["libgtk-3-0", "libnotify4", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1", "libsecret-1-0"]
+    },
+    "win": {
+      "target": ["zip"],
+      "icon": "build/icon.png"
+    },
+    "publish": null
+  }
+}

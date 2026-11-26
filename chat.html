@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en" data-build="131">
+<head>
+  <meta charset="UTF-8">
+  <meta name="theme-color" content="#6366f1">
+  <title>ChatBox 1.1</title>
+  <link rel="icon" type="image/svg+xml" href="assets/dragon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <script>
+    // AI assistant removed — FastGPT replaces it (js/ux.js wires the nav + FAB buttons).
+  </script>
+<!--v20:critical-->
+<style>:root{--green: #00a884; --green-dark: #008f72; --bg: #efeae2; --header: #f0f2f5; --text: #111b21; --muted: #667781; --white: #fff;}
+body{margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif; color: var(--text); background: #d1d7db; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;}
+.app{height: 100vh; display: flex; background: white;}
+.sidebar{width: 380px; flex-shrink: 0; border-right: 1px solid #ddd; background: white;}
+.sidebar-header,.chat-header{height: 65px; padding: 9px 15px; background: var(--header); display: flex; align-items: center; justify-content: space-between;}
+.status-line{display: flex !important; align-items: center; gap: 5px; min-height: 15px; white-space: nowrap;}
+.status-dot{width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #a1a1aa;}
+.status-line.online{color: #15803d;}
+.status-line.offline{color: #52525b;}
+.avatar{width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #54656f; color: white; font-weight: bold; font-size: 20px;}
+.search-wrap{padding: 9px 12px; background: white;}
+.search-wrap input{width: 100%; border: 0; outline: 0; background: #f0f2f5; border-radius: 8px; padding: 12px 14px;}
+.user-list{height: calc(100vh - 120px); overflow-y: auto;}
+.user{display: flex; align-items: center; gap: 12px; padding: 11px 15px; border-bottom: 1px solid #eee; cursor: pointer;}
+.chat-area{flex: 1; min-width: 0; background: var(--bg);}
+.chat-panel{height: 100%; display: flex; flex-direction: column;}
+.chat-header{justify-content: flex-start;}
+.messages{flex: 1; overflow-y: auto; padding: 25px 8%; background: radial-gradient(circle, rgba(255,255,255,.4) 1px, transparent 1px); background-size: 20px 20px;}
+.message{width: fit-content; max-width: 70%; position: relative; padding: 8px 10px; margin-bottom: 8px; border-radius: 8px; box-shadow: 0 1px 1px rgba(0,0,0,.12);}
+.date-separator{width: fit-content; margin: 10px auto 16px; padding: 5px 10px; border-radius: 10px; background: rgba(100, 116, 139, .16); color: #475569; font-size: 11px; font-weight: 700;}
+.message.received{background: white;}
+.message.sent{margin-left: auto; background: #d9fdd3;}
+.message-form{min-height: 62px; display: flex; align-items: center; gap: 8px; padding: 9px 15px; background: var(--header);}
+.message-form input{flex: 1; border: 0; outline: 0; border-radius: 9px; padding: 13px; font-size: 14px;}
+.message-form button{width: 45px; height: 45px; border: 0; border-radius: 50%; background: var(--green); color: white; cursor: pointer; font-size: 18px;}
+@media (max-width: 700px){.sidebar{width: 100%;}}
+@media (max-width: 700px){.chat-area{display: none;}}
+@media (max-width: 700px){.message{max-width: 85%;}}
+.typing-indicator{width: fit-content; margin: 0 8% 6px; padding: 5px 10px; border-radius: 10px; background: rgba(34, 197, 94, .1); color: #15803d; font-size: 12px; font-style: italic;}
+.message-form{position: relative;}
+.tool-btn,.send-btn{flex: 0 0 auto; border: 0; cursor: pointer;}
+.tool-btn{width: 42px; height: 42px; border-radius: 50%; background: transparent; color: #54656f; font-size: 19px;}
+.send-btn{width: 45px; height: 45px; border-radius: 50%; background: var(--green); color: white; font-size: 18px;}
+:root{--green: #00a884; --green-dark: #007f6d; --purple: #7c3aed; --blue: #2563eb; --pink: #ec4899; --bg: #f5f7fb;}
+body{background: linear-gradient(135deg, #dbeafe 0%, #f5d0fe 45%, #d1fae5 100%);}
+.sidebar-header,.chat-header{background: linear-gradient(90deg, #eef2ff, #fdf2f8, #ecfeff);}
+.chat-header{border-bottom: 1px solid rgba(124,58,237,.12);}
+.search-wrap{background: linear-gradient(90deg, #f8fafc, #eef2ff);}
+.avatar{background: linear-gradient(135deg, #2563eb, #7c3aed, #ec4899) !important; box-shadow: 0 5px 14px rgba(79,70,229,.2);}
+.send-btn{background: linear-gradient(135deg, #00a884, #2563eb, #7c3aed); box-shadow: 0 7px 18px rgba(37,99,235,.25);}
+.messages{background: radial-gradient(circle at 15% 20%, rgba(37,99,235,.06), transparent 24%), radial-gradient(circle at 85% 75%, rgba(236,72,153,.06), transparent 24%), #f8fafc;}
+.message.sent{background: linear-gradient(135deg, #dcfce7, #dbeafe);}
+.message.received{background: white; border: 1px solid #e9d5ff;}
+.message-form{background: linear-gradient(90deg, #eef2ff, #fdf2f8);}
+.app{min-height: 100vh; display: flex; background: #f3f6fb;}
+.nav-rail{width: 52px; min-width: 52px; height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 10px 10px; overflow: hidden; border-right: 1px solid #27272a; background: #18181b;}
+.nav-item{position: relative; width: 32px; min-height: 36px; flex: 0 0 36px; display: flex; align-items: center; justify-content: center; padding: 7px 2px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #a1a1aa; cursor: pointer;}
+.nav-icon{width: 24px; height: 19px; flex: 0 0 24px; line-height: 1; text-align: center;}
+.nav-label{display: none;}
+.sidebar{margin-left: 0;}
+.nav-rail{width: 44px; min-width: 44px; padding-left: 10px; padding-right: 10px; overflow: hidden; transition: width .42s cubic-bezier(.22, .61, .36, 1), min-width .42s cubic-bezier(.22, .61, .36, 1), box-shadow .42s ease;}
+.app{padding-left: 44px;}
+.nav-rail{width: 44px; min-width: 44px; padding-left: 10px; padding-right: 10px; overflow: hidden; transition: width .42s cubic-bezier(.22, .61, .36, 1), min-width .42s cubic-bezier(.22, .61, .36, 1), box-shadow .42s ease;}
+.app{padding-left: 44px;}
+.nav-rail{width: 44px; min-width: 44px; padding-left: 10px; padding-right: 10px; overflow: hidden; transition: width .42s cubic-bezier(.22, .61, .36, 1), min-width .42s cubic-bezier(.22, .61, .36, 1), box-shadow .42s ease;}
+.app{padding-left: 44px;}
+@media (max-width: 700px){.nav-rail{width: 52px; min-width: 52px;}}
+@media (max-width: 700px){.sidebar{width: calc(100% - 52px);}}
+.nav-rail{position: relative; z-index: 20; width: 52px; min-width: 52px; align-items: stretch; transition: width .28s ease, min-width .28s ease, box-shadow .28s ease;}
+.nav-rail{border-right-color: #27272a; background: linear-gradient(180deg, rgba(39, 39, 42, .28), transparent 28%), #18181b;}
+.nav-rail{position: fixed; top: 0; left: 0; bottom: 0; height: 100vh; width: 44px; min-width: 44px; padding-left: 10px; padding-right: 10px; overflow: hidden; transition: width .42s cubic-bezier(.22, .61, .36, 1), min-width .42s cubic-bezier(.22, .61, .36, 1), box-shadow .42s ease;}
+.app{padding-left: 44px;}
+.sidebar{margin-left: 0;}
+.nav-item{transition:transform .18s ease,background .18s ease,color .18s ease,box-shadow .18s ease}
+.chat-header{position: relative;}
+.messages{position: relative; isolation: isolate;}
+.chat-header{position:relative; min-width:0;}
+.messages{position:relative; isolation:isolate; background: radial-gradient(circle,rgba(255,255,255,.35) 1px,transparent 1px); background-size:20px 20px;}
+.app{background:linear-gradient(135deg,#f8fafc,#eef2f7)}
+.sidebar{box-shadow:10px 0 35px rgba(15,23,42,.08)}
+.sidebar-header,.chat-header{backdrop-filter:blur(14px);box-shadow:0 1px 0 rgba(15,23,42,.06)}
+.user{transition:transform .18s ease,background .18s ease,box-shadow .18s ease}
+.message{border-radius:16px;box-shadow:0 8px 22px rgba(15,23,42,.08)}
+.sidebar-header{gap: 8px;}
+.typing-indicator{display: inline-flex; align-items: center; gap: 8px; width: fit-content; margin: 0 8% 8px; padding: 8px 12px; border-radius: 14px; background: rgba(99, 102, 241, 0.12); color: #4338ca; font-size: 12px; font-style: normal; font-weight: 600; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.08);}
+.chat-back-btn{display: none; width: 38px; height: 38px; margin-right: 6px; border: 0; border-radius: 11px; background: rgba(99, 102, 241, 0.12); color: #4338ca; font-size: 18px; font-weight: 800; cursor: pointer; flex-shrink: 0;}
+@media (max-width: 700px){.app{padding-left: 44px;}}
+@media (max-width: 700px){.sidebar{width: calc(100% - 44px) !important; display: flex; flex-direction: column;}}
+@media (max-width: 700px){.chat-area{display: none !important; position: fixed; inset: 0; z-index: 40; width: 100% !important; background: var(--bg, #f8fafc);}}
+@media (max-width: 700px){.chat-back-btn{display: grid !important; place-items: center;}}
+@media (max-width: 700px){.chat-header{gap: 4px;}}
+@media (max-width: 700px){.message{max-width: 88%;}}
+@media (max-width: 700px){.messages{padding: 16px 4%;}}
+@media (min-width: 701px){.chat-back-btn{display: none !important;}}
+@media (prefers-reduced-motion: no-preference){html{scroll-behavior: smooth;}}
+@media (prefers-reduced-motion: no-preference){.message{animation: messageIn .28s cubic-bezier(.22, .8, .2, 1) both;}}
+.messages{content-visibility: auto; contain-intrinsic-size: 0 600px;}
+.user{contain: layout style;}
+.app{position: relative; isolation: isolate;}
+.sidebar{background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);}
+.chat-header-actions{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;z-index:3}
+.chat-icon-btn{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(148,163,184,.35);border-radius:12px;background:rgba(255,255,255,.55);color:#475569;cursor:pointer;transition:.18s ease}
+@media (max-width:640px){.chat-header-actions{right:8px}}
+@media (max-width:640px){.chat-icon-btn{width:34px;height:34px}}
+.messages{content-visibility: auto; contain-intrinsic-size: auto 800px;}
+.user{contain: layout style;}
+.message{contain: layout style;}
+@media (max-width: 640px){html,body{overflow-x: hidden;}}
+@media (max-width: 640px){.sidebar{border-radius: 0;}}
+@media (max-width: 640px){.chat-header{padding: 10px 12px;}}
+@media (max-width: 640px){.chat-header-actions{position: absolute !important; right: 10px; left: auto; top: 50%; transform: translateY(-50%);}}
+@media (max-width: 640px){.message-form input{padding: 12px 14px;}}
+@media (max-width: 640px){.messages{padding: 14px 10px;}}
+.avatar{position: relative; overflow: hidden;}
+.message-form input{min-width: 0;}
+@media (max-width: 820px){.nav-rail{position: fixed; top: auto; bottom: 0; left: 0; right: 0; width: 100%; min-width: 100%; height: calc(64px + env(safe-area-inset-bottom, 0px)); flex-direction: row; align-items: center; justify-content: flex-start; gap: 2px; padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; border-right: none; border-top: 1px solid #27272a; box-shadow: 0 -8px 24px rgba(0, 0, 0, .35); z-index: 80;}}
+@media (max-width: 820px){.nav-item{flex: 1 0 56px; max-width: 68px; min-width: 56px; min-height: 48px; flex-direction: column; gap: 3px; padding: 6px 2px; border-radius: 12px;}}
+@media (max-width: 820px){.nav-label{display: block !important; opacity: 1 !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; line-height: 1.1;}}
+@media (max-width: 820px){.app{padding-left: 0 !important; padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));}}
+@media (max-width: 380px){.nav-item{flex: 1 0 50px; min-width: 50px;}}
+@media (max-width: 380px){.nav-label{font-size: 9px;}}
+:root{--cb-topbar-h: 56px; --cb-navbar-h: 62px; --cb-rail-w: 44px;}
+@media (min-width: 768px){.app{height: 100vh; height: 100dvh;}}
+@media (min-width: 768px){.sidebar{width: clamp(340px, 27vw, 440px); flex: 0 0 auto;}}
+@media (min-width: 768px){.sidebar{display: flex; flex-direction: column; min-height: 0;}}
+@media (min-width: 768px){.sidebar-header,.search-wrap{flex: 0 0 auto;}}
+@media (min-width: 768px){.user-list{flex: 1 1 auto; min-height: 0; height: auto; overscroll-behavior: contain;}}
+@media (min-width: 768px){.sidebar-header,.chat-header{height: 68px;}}
+@media (min-width: 768px){.messages,.chat-header,.message-form{padding-inline: max(18px, calc((100% - 1040px) / 2));}}
+@media (min-width: 768px){.typing-indicator{margin-inline: max(18px, calc((100% - 1040px) / 2));}}
+.mobile-app-bar{display: none;}
+@media (max-width: 767.98px){.app{display: flex; flex-direction: column; height: 100%; max-height: 100%; min-height: 0; padding: 0 !important; overflow: hidden;}}
+@media (max-width: 767.98px){.mobile-app-bar{display: flex; flex: 0 0 auto; align-items: center; gap: 8px; height: calc(var(--cb-topbar-h) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 8px 0 10px; background: var(--header, #f0f2f5); border-bottom: 1px solid rgba(15, 23, 42, 0.08); box-shadow: 0 1px 0 rgba(15, 23, 42, 0.05); position: relative; z-index: 6;}}
+@media (max-width: 767.98px){.mab-title{flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; line-height: 1.2;}}
+@media (max-width: 767.98px){.mab-title strong{font-size: 17px; font-weight: 800; letter-spacing: -0.2px; color: var(--text, #111b21); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}}
+@media (max-width: 767.98px){.mab-status{display: flex !important; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #047857; min-height: 14px;}}
+@media (max-width: 767.98px){.mab-btn{flex: 0 0 auto; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 14px; background: transparent; color: var(--muted, #667781); cursor: pointer; touch-action: manipulation; transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;}}
+@media (max-width: 767.98px){.mab-btn svg{width: 22px; height: 22px; display: block;}}
+@media (max-width: 767.98px){.sidebar{display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; width: 100% !important; border-right: 0; background: var(--header, #f0f2f5);}}
+@media (max-width: 767.98px){.sidebar-header{display: none;}}
+@media (max-width: 767.98px){.search-wrap{flex: 0 0 auto; padding: 10px 12px;}}
+@media (max-width: 767.98px){.search-wrap input{min-height: 48px; padding: 12px 14px;}}
+@media (max-width: 767.98px){.user-list{flex: 1 1 auto; min-height: 0; height: auto; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none;}}
+@media (max-width: 767.98px){.user{min-height: 68px; padding: 12px 14px;}}
+@media (max-width: 767.98px){.chat-area{position: relative; inset: auto; z-index: 5; display: none; width: auto !important; height: auto; flex: 1 1 auto; min-height: 0;}}
+@media (max-width: 767.98px){.chat-panel{flex: 1 1 auto; min-height: 0; height: auto; display: flex; flex-direction: column;}}
+@media (max-width: 767.98px){.chat-header{flex: 0 0 auto; height: auto; min-height: calc(var(--cb-topbar-h) + env(safe-area-inset-top, 0px)); padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px 6px; gap: 6px; border-bottom: 1px solid rgba(15, 23, 42, 0.08);}}
+@media (max-width: 767.98px){.chat-header-actions{right: 8px; gap: 6px;}}
+@media (max-width: 767.98px){.chat-back-btn,.chat-icon-btn{width: 48px; height: 48px; border-radius: 14px;}}
+@media (max-width: 767.98px){.messages{flex: 1 1 auto; min-height: 0; height: auto; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 14px 12px 8px; scrollbar-width: none;}}
+@media (max-width: 767.98px){.typing-indicator{flex: 0 0 auto; margin: 0 12px 4px;}}
+@media (max-width: 767.98px){.message-form{flex: 0 0 auto; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(15, 23, 42, 0.06); background: var(--header, #f0f2f5);}}
+@media (max-width: 767.98px){.nav-rail{position: static; order: 99; top: auto; right: auto; bottom: auto; left: auto; width: 100%; min-width: 100%; height: calc(var(--cb-navbar-h) + env(safe-area-inset-bottom, 0px)); flex: 0 0 auto; padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)); border-right: none; border-top: 1px solid #27272a; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.24); z-index: 60;}}
+@media (max-width: 767.98px){.nav-item{flex: 1 1 0; min-width: 0; max-width: none; min-height: 52px;}}
+@media (max-width: 767.98px){.nav-label{max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}}
+@media (max-width: 767.98px){.message{max-width: 86%; padding: 10px 13px; margin-bottom: 10px; border-radius: 18px;}}
+@media (max-width: 767.98px){.message-form input{min-height: 48px; padding: 13px 15px; font-size: 16px;}}
+@media (max-width: 767.98px){.message-form button,.send-btn,.tool-btn{width: 48px; height: 48px;}}
+@media (max-width: 767.98px){.search-wrap input{font-size: 16px;}}
+@media (max-width: 360px){:root{--cb-navbar-h: 58px;}}
+@media (max-width: 360px){.messages{padding-inline: 8px;}}
+@media (max-width: 360px){.message{max-width: 88%;}}
+html:root{--cb-accent: #6c5ce7; --cb-accent-2: #22d3ee; --cb-lime: #c6ff4f; --cb-lime-deep: #a8e63a; --cb-lime-ink: #16260a; --cb-page: #edf0f9; --cb-panel: rgba(255, 255, 255, .92); --cb-panel-solid: #ffffff; --cb-soft: #f2f5fc; --cb-line: rgba(16, 24, 40, .085); --cb-line-strong: rgba(16, 24, 40, .14); --cb-text: #101828; --cb-muted: #667085; --cb-bubble-in: #ffffff; --cb-bubble-in-text: #101828; --cb-bubble-out: linear-gradient(135deg, #dcff86 0%, #b6f24a 100%); --cb-bubble-out-text: #16260a; --cb-bubble-border: rgba(16, 24, 40, .07); --cb-shadow: 0 24px 60px rgba(16, 24, 40, .12); --cb-shadow-sm: 0 8px 22px rgba(16, 24, 40, .07); --cb-ring: 0 0 0 4px rgba(108, 92, 231, .14); --cb-radius: 18px; --cb-canvas: radial-gradient(900px 520px at 4% -8%, rgba(108, 92, 231, .20), transparent 62%), radial-gradient(760px 480px at 100% 4%, rgba(198, 255, 79, .26), transparent 64%), radial-gradient(820px 560px at 62% 108%, rgba(34, 211, 238, .18), transparent 62%), var(--cb-page); --cb-chat-canvas: radial-gradient(720px 460px at 12% 8%, rgba(108, 92, 231, .10), transparent 60%), radial-gradient(640px 420px at 88% 92%, rgba(198, 255, 79, .18), transparent 62%), radial-gradient(520px 380px at 70% 12%, rgba(34, 211, 238, .10), transparent 60%), #f7f9ff;}
+html:root body:not(.landing){font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif; color: var(--cb-text); background: var(--cb-canvas); -webkit-font-smoothing: antialiased; letter-spacing: -.005em;}
+html:root .app{background: transparent; color: var(--cb-text);}
+html:root .nav-rail{background: radial-gradient(160px 220px at 50% 0%, rgba(198, 255, 79, .14), transparent 70%), linear-gradient(180deg, #0a1120 0%, #0d1728 52%, #070c16 100%); border-right: 1px solid rgba(148, 163, 184, .14); box-shadow: 10px 0 34px rgba(4, 8, 20, .22);}
+html:root .nav-item{border-radius: 14px; color: #8fa1bb; transition: transform .18s ease, background .18s ease, color .18s ease, box-shadow .18s ease;}
+html:root .sidebar{width: clamp(340px, 26vw, 412px); background: var(--cb-panel); border-right: 1px solid var(--cb-line); box-shadow: 18px 0 50px rgba(16, 24, 40, .07); -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15); display: flex; flex-direction: column; min-height: 0;}
+html:root .sidebar-header{height: auto; min-height: 0; padding: 18px 16px 12px; gap: 10px; background: transparent; border: 0; box-shadow: none; display: flex; align-items: center;}
+html:root .profile{display: flex; align-items: center; gap: 11px; min-width: 0;}
+html:root .avatar{width: 46px; height: 46px; flex: 0 0 46px; border-radius: 16px; background: linear-gradient(140deg, #6c5ce7 0%, #8b5cf6 48%, #22d3ee 100%) !important; color: #fff; font-size: 17px; font-weight: 800; box-shadow: 0 10px 22px rgba(108, 92, 231, .28), inset 0 0 0 1px rgba(255, 255, 255, .28); object-fit: cover;}
+html:root .status-line{display: flex; align-items: center; gap: 5px; font-size: 11.5px;}
+html:root .status-dot{width: 7px; height: 7px; border-radius: 50%; background: #94a3b8;}
+html:root .search-wrap{padding: 0 16px 14px; background: transparent; border: 0; position: relative; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.1' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 32px 50%; background-size: 18px 18px;}
+html:root .search-wrap input{width: 100%; height: 46px; padding: 0 15px 0 44px; border: 1px solid var(--cb-line); border-radius: 15px; background: var(--cb-soft); color: var(--cb-text); font-size: 13.5px; font-weight: 600; outline: none; transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;}
+html:root .user-list{flex: 1 1 auto; min-height: 0; height: auto; padding: 2px 10px 16px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 3px;}
+html:root .user{display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid transparent; border-radius: 16px; background: transparent; cursor: pointer; position: relative; contain: layout style; transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;}
+html:root .chat-area{background: var(--cb-chat-canvas); position: relative; min-width: 0;}
+html:root .chat-header{height: auto; min-height: 74px; padding: 12px clamp(14px, 2.4vw, 28px); gap: 12px; background: color-mix(in srgb, var(--cb-panel-solid) 78%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.15); backdrop-filter: blur(20px) saturate(1.15); border-bottom: 1px solid var(--cb-line); box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset;}
+html:root .chat-icon-btn{width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--cb-line); border-radius: 12px; background: var(--cb-panel-solid); color: var(--cb-muted); cursor: pointer; transition: color .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease;}
+html:root .messages{padding: 24px clamp(14px, 4vw, 56px) 14px; background: radial-gradient(rgba(16, 24, 40, .05) 1px, transparent 1px) 0 0 / 22px 22px, transparent; scroll-behavior: smooth;}
+html:root .date-separator{display: block; width: fit-content; margin: 6px auto 18px; padding: 6px 14px; border-radius: 999px; background: color-mix(in srgb, var(--cb-panel-solid) 72%, transparent); border: 1px solid var(--cb-line); color: var(--cb-muted); font-size: 10.5px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; box-shadow: var(--cb-shadow-sm);}
+html:root .messages .message{width: fit-content; max-width: min(74%, 660px); margin: 0 0 10px; padding: 10px 14px 8px; border-radius: 18px; border: 1px solid transparent; font-size: 14px; line-height: 1.45; box-shadow: 0 6px 20px rgba(16, 24, 40, .06); contain: layout style; transition: box-shadow .18s ease, transform .18s ease;}
+html:root .messages .message.received{margin-right: auto; background: var(--cb-bubble-in); border-color: var(--cb-bubble-border); color: var(--cb-bubble-in-text); border-bottom-left-radius: 7px;}
+html:root .messages .message.sent{margin-left: auto; background: var(--cb-bubble-out); border-color: rgba(132, 204, 22, .35); color: var(--cb-bubble-out-text); border-bottom-right-radius: 7px; box-shadow: 0 10px 26px rgba(132, 204, 22, .22);}
+html:root .typing-indicator{width: fit-content; margin: 0 auto 8px 6%; padding: 7px 12px; border-radius: 999px; background: var(--cb-panel-solid); border: 1px solid var(--cb-line); color: var(--cb-muted); font-size: 11px; font-weight: 700; box-shadow: var(--cb-shadow-sm);}
+html:root .message-form{min-height: 0; padding: 12px clamp(12px, 3vw, 40px) calc(14px + env(safe-area-inset-bottom, 0px)); gap: 8px; background: color-mix(in srgb, var(--cb-panel-solid) 72%, transparent); border-top: 1px solid var(--cb-line); -webkit-backdrop-filter: blur(18px) saturate(1.1); backdrop-filter: blur(18px) saturate(1.1);}
+html:root .message-form input{flex: 1 1 auto; min-width: 0; height: 48px; padding: 0 18px; border: 1px solid var(--cb-line); border-radius: 999px; background: var(--cb-panel-solid); color: var(--cb-text); font-size: 14px; font-weight: 550; box-shadow: var(--cb-shadow-sm); outline: none; transition: border-color .18s ease, box-shadow .18s ease;}
+html:root .tool-btn{width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--cb-muted); cursor: pointer; transition: background .16s ease, color .16s ease, transform .16s ease;}
+html:root .send-btn{width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: linear-gradient(135deg, #6c5ce7 0%, #8b5cf6 46%, #22d3ee 100%); color: #fff; font-size: 18px; cursor: pointer; box-shadow: 0 12px 26px rgba(108, 92, 231, .34); transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;}
+html:root .mobile-app-bar{background: color-mix(in srgb, var(--cb-panel-solid) 80%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.1); backdrop-filter: blur(20px) saturate(1.1); border-bottom: 1px solid var(--cb-line); box-shadow: 0 1px 0 rgba(255, 255, 255, .4) inset;}
+html:root .mab-title strong{letter-spacing: -.4px;}
+html:root .mab-btn{width: 44px; height: 44px; border-radius: 14px; color: var(--cb-muted);}
+@media (max-width: 1100px){html:root .sidebar{width: clamp(300px, 33vw, 380px);}}
+@media (max-width: 767.98px){html:root .sidebar{width: 100% !important; background: var(--cb-panel); border-right: 0; box-shadow: none;}}
+@media (max-width: 767.98px){html:root .search-wrap{padding: 8px 12px 12px; background-position: 28px 50%;}}
+@media (max-width: 767.98px){html:root .user-list{padding: 2px 8px 14px;}}
+@media (max-width: 767.98px){html:root .user{padding: 10px 10px; border-radius: 15px;}}
+@media (max-width: 767.98px){html:root .chat-header{min-height: calc(56px + env(safe-area-inset-top, 0px)); padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;}}
+@media (max-width: 767.98px){html:root .messages{padding: 16px 12px 8px;}}
+@media (max-width: 767.98px){html:root .messages .message{max-width: 88%; border-radius: 16px;}}
+@media (max-width: 767.98px){html:root .message-form{padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));}}
+@media (max-width: 767.98px){html:root .message-form input{height: 46px; font-size: 16px;}}
+@media (max-width: 767.98px){html:root .send-btn,html:root .tool-btn{width: 46px; height: 46px; flex-basis: 46px;}}
+@media (hover: none), (max-width: 767.98px){html:root .messages .message{padding-bottom: 10px;}}
+html:root .sidebar{border-right: 1px solid var(--cb-line, #e5e7eb);}
+html:root .sidebar-header,html:root .chat-header{background: color-mix(in srgb, var(--cb-panel-solid, #fff) 84%, transparent);}
+html:root .user{transition: background .14s ease, transform .14s ease, border-color .14s ease;}
+html:root .message-form input{transition: border-color .16s ease, box-shadow .16s ease;}
+.message{position: relative;}
+html:root .message-form{align-items: flex-end;}
+:root{--cb-accent:#7c6cff; --cb-accent-soft:rgba(124,108,255,.45); --cb-cyan:#4ad8ff; --cb-pink:#ff7ac6; --cb-ease:cubic-bezier(.22,.68,0,1); --cb-depth:0 24px 60px -38px rgba(6,4,24,.95), inset 0 1px 0 rgba(255,255,255,.05); --cb-ring:0 0 0 1px rgba(124,108,255,.45), 0 10px 26px -18px rgba(124,108,255,.95);}
+.nav-icon{transition:transform .18s var(--cb-ease),box-shadow .18s var(--cb-ease),background .18s var(--cb-ease);}
+.chat-header{display: flex !important; align-items: center !important;}
+html:root .chat-icon-btn{width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(148, 163, 184, .32); background: color-mix(in srgb, var(--cb-panel-solid, #fff) 72%, transparent); color: var(--cb-muted, #475569); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);}
+.chat-panel{position: relative;}</style>
+<link rel="preload" as="style" href="dist/chat.min.css?v=131">
+<link rel="stylesheet" href="dist/chat.min.css?v=131" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="dist/chat.min.css?v=131"></noscript>
+<!--/v20:critical-->
+<style>
+  /* Branded boot loader — inline so it paints before any external request. */
+  .boot{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(620px 380px at 50% 38%,rgba(34,197,94,.18),transparent 68%),radial-gradient(520px 320px at 80% 90%,rgba(99,102,241,.16),transparent 70%),#050816;transition:opacity .45s ease,visibility .45s ease}
+  .boot.boot-done{opacity:0;visibility:hidden}
+  .boot-inner{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .boot-mark{position:relative;width:104px;height:104px;display:grid;place-items:center}
+  .boot-mark img{width:90px;height:90px;object-fit:contain;border-radius:24px;background:#fff;box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.14);animation:bootPulse 1.9s ease-in-out infinite}
+  .boot-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 62%,rgba(34,197,94,.9) 82%,transparent 96%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:bootSpin 1.15s linear infinite}
+  .boot-name{font:800 20px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e8eefc;letter-spacing:-.4px}
+  .boot-name b{color:#22c55e}
+  .boot-bar{width:132px;height:3px;border-radius:999px;background:rgba(148,163,184,.18);overflow:hidden;margin-top:2px}
+  .boot-bar i{display:block;width:42%;height:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e,#00a884);animation:bootSlide 1.25s ease-in-out infinite}
+  .boot-note{font:600 11px/1 system-ui,sans-serif;color:#64748b;letter-spacing:.16em;text-transform:uppercase;margin-top:4px}
+  @keyframes bootSpin{to{transform:rotate(360deg)}}
+  @keyframes bootPulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.06);opacity:1}}
+  @keyframes bootSlide{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+  @media (prefers-reduced-motion:reduce){.boot-mark img,.boot-ring,.boot-bar i{animation:none}.boot{transition:none}}
+</style>
+  <script src="js/stack-config.js?v=131"></script>
+  <script src="js/flags.js?v=131"></script>
+  <script src="js/auth-clerk.js?v=131" defer></script>
+  <script src="js/update-check.js" defer></script>
+  <script src="js/observability.js" defer></script>
+
+  <!-- PostHog analytics through the managed reverse proxy (same-origin, so the
+       CSP does not need another host). Keep api_host on the public origin. -->
+  <script>
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+  posthog.init("phc_CfRk2c4QJbxBrBy3t2tLHKLJ556FBCX3qgoDaDxvukei", {
+    api_host: "https://chatbox.dpdns.org",
+    ui_host: "https://us.posthog.com",
+    defaults: "2026-05-30",
+    person_profiles: "identified_only"
+  });
+  </script>
+</head>
+<body>
+<div id="bootLoader" class="boot" aria-hidden="true">
+  <div class="boot-inner">
+    <div class="boot-mark"><span class="boot-ring"></span><img src="assets/icon-192.png" alt=""></div>
+    <div class="boot-name">Chat<b>Box</b></div>
+    <div class="boot-bar"><i></i></div>
+    <div class="boot-note">Securing your session</div>
+  </div>
+</div>
+<script>
+  (function () {
+    var el = document.getElementById("bootLoader");
+    if (!el) return;
+    var t0 = Date.now(), MIN = 700, MAX = 6000, done = false;
+    function hide() {
+      if (done) return;
+      done = true;
+      var wait = Math.max(0, MIN - (Date.now() - t0));
+      setTimeout(function () {
+        el.classList.add("boot-done");
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520);
+      }, wait);
+    }
+    window.addEventListener("load", hide);
+    var hardStop = setTimeout(hide, MAX);
+    window.addEventListener("load", function () { clearTimeout(hardStop); });
+  })();
+</script>
+<div id="appScreen" class="app">
+  <nav class="nav-rail" aria-label="Main navigation">
+    <div class="nav-dragon-logo" aria-hidden="true"><img src="assets/dragon.svg" alt="" width="1444" height="1089" decoding="async"></div>
+    <button class="nav-item active" id="chatNavBtn" type="button" title="Chats" aria-label="Chats">
+      <span class="nav-icon nav-picture-icon nav-messages-picture" aria-hidden="true">
+        <svg viewBox="0 0 28 24" fill="none"><path d="M4 4.5h15a5 5 0 0 1 5 5v3.5a5 5 0 0 1-5 5H11l-5 3v-3.2a5 5 0 0 1-2-4V9.5a5 5 0 0 1 5-5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+        <span class="nav-badge nav-chat-badge hidden">0</span>
+      </span>
+      <span class="nav-label">Messages</span>
+    </button>
+    <button class="nav-item" id="updatesNavBtn" type="button" title="Updates" aria-label="Updates">
+      <span class="nav-icon nav-picture-icon nav-updates-picture" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 1.8 5.3L19 10l-5.2 1.7L12 17l-1.8-5.3L5 10l5.2-1.7L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m19 16 .7 2.1L22 19l-2.3.9L19 22l-.7-2.1L16 19l2.3-.9L19 16Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+      <span class="nav-label">Updates</span>
+      <span class="nav-dot hidden" id="updatesDot"></span>
+    </button>
+    <button class="nav-item" id="groupNavBtn" type="button" title="Group chat" aria-label="Group chat">
+      <span class="nav-icon nav-picture-icon nav-group-picture" aria-hidden="true"><img src="assets/icon-group.svg" alt="" width="28" height="28" decoding="async"></span>
+      <span class="nav-label">Groups</span>
+      <span class="nav-badge nav-group-badge hidden" id="groupUnreadBadge">0</span>
+    </button>
+    <button class="nav-item" id="profileNavBtn" type="button" title="Profile" aria-label="Profile">
+      <span class="nav-icon nav-profile-icon" aria-hidden="true"><span id="navProfileAvatar">?</span></span>
+      <span class="nav-label">Profile</span>
+    </button>
+    <button class="nav-item" id="notificationsBtn" type="button" title="Notifications" aria-label="Notifications">
+      <span class="nav-icon nav-picture-icon nav-notification-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M20.8 8.8c0 5.3-8.8 10.1-8.8 10.1S3.2 14.1 3.2 8.8A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.7Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="nav-badge hidden" id="notificationBadge">0</span></span>
+      <span class="nav-label">Notifications</span>
+      
+    </button>
+    <button class="nav-item" id="addFriendBtn" type="button" title="Add friend" aria-label="Add friend">
+      <span class="nav-icon nav-add-friend-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M3 20c.8-4 3-6 6-6s5.2 2 6 6M19 8v6M16 11h6"/></svg></span>
+      <span class="nav-label">Add friend</span>
+    </button>
+    <div class="nav-divider"></div>
+    <button class="nav-item nav-theme" id="themeNavBtn" type="button" title="Theme" aria-label="Theme">
+      <span class="nav-icon nav-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="nav-label">Theme</span>
+    </button>
+    <button class="nav-item" id="soundNavBtn" type="button" title="Message sounds on" aria-label="Toggle message sounds" aria-pressed="true">
+      <span class="nav-icon nav-picture-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+      </span>
+      <span class="nav-label">Sounds</span>
+    </button>
+    <button class="nav-item nav-ai" id="fastgptNavBtn" type="button" title="FastGPT">
+      <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></svg></span>
+      <span class="nav-label">FastGPT</span>
+    </button>
+    <div class="nav-divider"></div>
+    <button class="nav-item nav-admin hidden" id="adminNavBtn" type="button" title="Admin dashboard" aria-label="Admin dashboard">
+      <span class="nav-icon admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v5c0 5.2-3.2 8.5-8 10-4.8-1.5-8-4.8-8-10V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span>
+      <span class="nav-label">Admin</span>
+    </button>
+    <button class="nav-item mobile-only" id="mobileFastgptNavBtn" type="button" title="FastGPT" aria-label="Open FastGPT">
+      <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></svg></span>
+      <span class="nav-label">FastGPT</span>
+    </button>
+  </nav>
+
+  <aside id="updatesPanel" class="updates-panel hidden">
+    <div class="updates-heading">
+      <div>
+        <small>Activity</small>
+        <h2>Updates</h2>
+      </div>
+      <button id="closeUpdatesBtn" class="icon-btn" type="button" title="Close updates">×</button>
+    </div>
+    <div class="updates-empty">
+      <div class="updates-symbol">◌</div>
+      <strong>No new updates</strong>
+      <p>Updates from your contacts will appear here.</p>
+    </div>
+  </aside>
+
+  <aside id="notificationsPanel" class="updates-panel hidden" aria-label="Notifications">
+    <div class="updates-heading">
+      <div>
+        <small>Inbox</small>
+        <h2>Notifications</h2>
+      </div>
+      <button id="closeNotificationsBtn" class="icon-btn" type="button" title="Close notifications">×</button>
+    </div>
+    <div class="updates-empty">
+      <div class="updates-symbol notification-symbol">●</div>
+      <div id="notificationsList" class="notifications-list">
+        <strong>No new notifications</strong>
+        <p>New friend activity and messages will appear here.</p>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="addFriendPanel" class="updates-panel hidden" aria-label="Add friend">
+    <div class="updates-heading">
+      <div>
+        <small>People</small>
+        <h2>Add friend</h2>
+      </div>
+      <button id="closeAddFriendBtn" class="icon-btn" type="button" title="Close add friend">×</button>
+    </div>
+    <div class="add-friend-drawer-content">
+      <label class="add-friend-search-wrap" for="addFriendSearch">
+        <span class="add-friend-search-icon" aria-hidden="true">⌕</span>
+        <input id="addFriendSearch" class="add-friend-search" type="search" placeholder="Search by username or email..." autocomplete="off">
+      </label>
+      <div id="addFriendResults" class="add-friend-results">
+        <span class="search-hint">Start typing to find people.</span>
+      </div>
+    </div>
+  </aside>
+
+  
+
+  <!-- ═══════════ PROFILE PAGE (own account) ═══════════ -->
+  <div id="profilePage" class="profile-page hidden" role="dialog" aria-modal="true" aria-label="My profile">
+    <div id="profilePageBackdrop" class="profile-page-backdrop"></div>
+    <div class="profile-page-card">
+      <div class="profile-page-header">
+        <div>
+          <small>CHATBOX ACCOUNT</small>
+          <h2>My profile</h2>
+          <p>Edit your identity — your email always stays private.</p>
+        </div>
+        <button id="profilePageCloseBtn" class="profile-close-btn" type="button" aria-label="Close profile"><span>×</span></button>
+      </div>
+      <div class="profile-page-grid">
+        <div class="profile-preview-card">
+          <div class="profile-avatar-wrap">
+            <div id="profileAvatarLarge" class="profile-avatar-large">?</div>
+            <button id="profilePhotoBtn" class="profile-photo-btn" type="button" title="Change profile photo" aria-label="Change profile photo">📷</button>
+            <input id="profilePhotoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="visually-hidden-input" tabindex="-1" aria-hidden="true">
+          </div>
+          <button id="profileRemovePhotoBtn" class="profile-remove-photo hidden" type="button">Remove photo</button>
+          <h3 id="profilePreviewName">User</h3>
+          <p id="profilePreviewUsername">@username</p>
+          <p id="profilePreviewStatus" class="muted profile-preview-status">Set a status — what are you up to?</p>
+          <span id="profilePreviewRole" class="role-badge hidden"></span>
+          <dl class="profile-details-list">
+            <div><dt>Member since</dt><dd id="profileMemberSince">—</dd></div>
+            <div><dt>Sign-in method</dt><dd id="profileProvider">—</dd></div>
+            <div><dt>Email status</dt><dd id="profileVerified">—</dd></div>
+          </dl>
+          <div class="profile-tip">
+            💡 Your <b>username</b> is how friends find and add you. It can be
+            changed <b>once every 30 days</b>. Your display name can change anytime.
+          </div>
+        </div>
+        <form id="profileEditForm" class="profile-edit-form" onsubmit="return false">
+          <div class="profile-form-heading">
+            <div>
+              <span>ACCOUNT SETTINGS</span>
+              <h3>Edit identity</h3>
+            </div>
+          </div>
+          <label>
+            <span>Email (private — only you can see this)</span>
+            <input id="profileEmailInput" type="email" readonly>
+          </label>
+          <label>
+            <span>Display name</span>
+            <input id="profileNameInput" type="text" maxlength="40" placeholder="Your name" autocomplete="name">
+            <small>Changes anytime — shown on your public profile.</small>
+          </label>
+          <label>
+            <span>Username</span>
+            <input id="profileUsernameInput" type="text" maxlength="24" autocomplete="off" spellcheck="false">
+            <small id="profileUsernameHint">You can change your username once every 30 days.</small>
+          </label>
+          <label>
+            <span>Birthday (optional)</span>
+            <input id="profileBirthdayInput" type="text" maxlength="5" placeholder="MM-DD" inputmode="numeric" autocomplete="off">
+            <small>Month and day only — never your birth year. Friends see a 🎂 reminder.</small>
+          </label>
+          <label>
+            <span>Status (what you’re up to)</span>
+            <input id="profileStatusInput" type="text" maxlength="120" placeholder="Busy, studying, available…" autocomplete="off">
+            <small>Shown on your profile. Keep it short.</small>
+          </label>
+          <div id="profilePageMessage" class="profile-message" role="status"></div>
+          <div class="profile-form-actions">
+            <button id="profileViewPublicBtn" class="profile-save-btn profile-save-btn--muted" type="button">Preview public profile</button>
+            <button id="profileSaveBtn" class="profile-save-btn" type="button">Save changes</button>
+          </div>
+          <div class="profile-form-actions profile-form-actions--start">
+          </div>
+          <div class="profile-danger-zone">
+            <div class="profile-danger-info">
+              <strong>Danger zone</strong>
+              <p>Deleting your account permanently removes your profile, username, friendships and messages. This cannot be undone.</p>
+            </div>
+            <div class="profile-danger-actions">
+              <button id="profileDeleteAccountBtn" class="danger-btn" type="button">Delete my account</button>
+            </div>
+            <div id="profileDeleteConfirm" class="profile-delete-confirm hidden">
+              <p><strong>Are you absolutely sure?</strong> Type <b>DELETE</b> to confirm. This cannot be undone.</p>
+              <input id="profileDeleteInput" type="text" maxlength="6" placeholder="Type DELETE" autocomplete="off" spellcheck="false">
+              <div class="profile-danger-actions">
+                <button id="profileDeleteCancelBtn" class="report-cancel-btn" type="button">Keep my account</button>
+                <button id="profileDeleteConfirmBtn" class="danger-btn solid" type="button" disabled>Delete forever</button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ PUBLIC PROFILE PREVIEW ═══════════ -->
+  <div id="publicProfileModal" class="profile-page hidden" role="dialog" aria-modal="true" aria-label="User profile">
+    <div id="publicProfileBackdrop" class="profile-page-backdrop"></div>
+    <div class="public-profile-card">
+      <div class="public-profile-cover"></div>
+      <button id="publicProfileCloseBtn" class="profile-close-btn" type="button" aria-label="Close"><span>×</span></button>
+      <div class="public-profile-content">
+        <div id="ppAvatar" class="profile-avatar-xl">?</div>
+        <div class="public-profile-title">
+          <div>
+            <h2 id="ppName">@user</h2>
+            <p id="ppUsername">ChatBox profile</p>
+          </div>
+          <span id="ppRoleBadge" class="role-badge hidden"></span>
+          <span id="ppOnlinePill" class="profile-online-pill">○ Offline</span>
+        </div>
+        <div id="ppBioSection" class="public-profile-bio hidden"><span id="ppBio"></span></div>
+        <p id="ppWebsiteSection" class="public-profile-website hidden"><a id="ppWebsite" href="#" target="_blank" rel="noopener noreferrer"></a></p>
+        <p id="ppMemberSince" class="pp-member-since">ChatBox member</p>
+        <div class="public-profile-actions">
+          <button id="ppAddFriendBtn" class="friend-action" type="button">Add friend</button>
+          <button id="ppReportBtn" class="report-profile-btn" type="button">⚑ Report this user</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ REPORT MODAL ═══════════ -->
+  <div id="reportModal" class="profile-page report-modal hidden" role="dialog" aria-modal="true" aria-label="Report user">
+    <div id="reportBackdrop" class="profile-page-backdrop"></div>
+    <div class="report-card">
+      <button id="reportCloseBtn" class="profile-close-btn" type="button" aria-label="Close"><span>×</span></button>
+      <div class="report-icon-big">⚑</div>
+      <small>REPORT A USER</small>
+      <h2>Report <span id="reportTargetLabel">this user</span></h2>
+      <p>Tell us what happened. Reports are private and go straight to the moderation team.</p>
+      <label>
+        <span>Reason</span>
+        <textarea id="reportReasonInput" rows="4" maxlength="500" placeholder="Describe what happened…"></textarea>
+      </label>
+      <div class="report-quick-reasons">
+        <button type="button" data-reason="Spam or scam">Spam or scam</button>
+        <button type="button" data-reason="Harassment or bullying">Harassment</button>
+        <button type="button" data-reason="Inappropriate content">Inappropriate content</button>
+        <button type="button" data-reason="Impersonation">Impersonation</button>
+      </div>
+      <div class="report-actions">
+        <button id="reportCancelBtn" class="report-cancel-btn" type="button">Cancel</button>
+        <button id="reportSubmitBtn" class="report-submit-btn" type="button">Submit report</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="userPanel" class="user-panel" role="dialog" aria-modal="true" aria-hidden="true" aria-label="User details">
+    <div id="userPanelBackdrop" class="user-panel-backdrop"></div>
+    <aside class="user-panel-card">
+      <button id="userPanelCloseBtn" class="user-panel-close" type="button" aria-label="Close panel">×</button>
+      <div class="user-panel-hero">
+        <div id="upAvatar" class="avatar avatar-xl">U</div>
+        <h3 id="upName">User</h3>
+        <small id="upUsername" class="up-username">@username</small>
+        <span id="upRoleBadge" class="role-badge hidden"></span>
+        <span id="upOnlinePill" class="up-online-pill">○ Offline</span>
+      </div>
+      <div class="user-panel-body">
+        <div id="upBioSection" class="up-section hidden">
+          <span class="up-section-label">Bio</span>
+          <p id="upBio">—</p>
+        </div>
+        <div class="up-section">
+          <span class="up-section-label">Account</span>
+          <p id="upMemberSince">ChatBox member</p>
+        </div>
+        <div class="up-actions">
+          <div id="upMuteRow" class="up-row">
+            <div><strong>Notifications</strong><small>Silence messages from this user</small></div>
+            <label class="up-switch"><input id="upMuteToggle" type="checkbox"><span></span></label>
+          </div>
+          <button id="upUnfriendBtn" class="up-block-btn up-block-btn--danger" type="button">Remove friend</button>
+          <button id="upBlockBtn" class="up-block-btn" type="button">🚫 Block user</button>
+          <p id="upUnblockHint" class="up-unblock-hint hidden">You blocked this user.</p>
+          <button id="upReportBtn" class="up-report-btn" type="button">⚑ Report user</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ═══════════ MOBILE APP BAR (phones only, < 768px) ═══════════
+       Shown by the "v19 · RESPONSIVE APP SHELL" block in style.css.
+       Replaces the desktop sidebar header on small screens. -->
+  <header class="mobile-app-bar" id="mobileAppBar">
+    <button id="mobileSearchBtn" class="mab-btn" type="button" title="Search chats" aria-label="Search chats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </button>
+    <div class="mab-title">
+      <strong>Chat Box</strong>
+      <small id="mobileStatusLine" class="mab-status is-empty"><span class="status-dot" aria-hidden="true"></span><span id="mobileStatusText">Active</span></small>
+    </div>
+    <button id="mobileMenuBtn" class="mab-btn" type="button" title="Menu" aria-label="Open menu" aria-haspopup="menu">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>
+    </button>
+  </header>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="profile">
+        <div id="myAvatar" class="avatar">?</div>
+        <div>
+          <strong id="myName">User</strong>
+            <small id="myStatus" class="status-line offline"><span class="status-dot" aria-hidden="true"></span>Offline</small>
+        </div>
+      </div>
+      <div id="onlineCount" class="online-count" title="Friends online"><span class="status-dot" aria-hidden="true"></span><b>0</b>&nbsp;online</div>
+      <button id="logoutBtn" class="icon-btn logout-btn" type="button" title="Log out" aria-label="Log out">
+        <span class="logout-icon" aria-hidden="true">⇥</span>
+        <span class="logout-label">Log out</span>
+      </button>
+    </div>
+    <div class="search-wrap">
+      <input id="searchUsers" type="text" placeholder="Search friends by @username…" aria-label="Search friends">
+    </div>
+    <div id="userList" class="user-list">
+      <div class="empty">Loading users...</div>
+    </div>
+  </aside>
+  <main class="chat-area chat-dragon-surface">
+    <div class="aurora aurora-chat" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
+    <div class="chat-background-dragon" aria-hidden="true"><img src="assets/dragon.svg" alt="" width="1444" height="1089" loading="lazy" decoding="async"></div>
+    <div id="emptyChat" class="empty-chat">
+      <div class="empty-chat-dragon" aria-hidden="true"><img src="assets/dragon.svg" alt="" width="1444" height="1089" loading="lazy" decoding="async"></div>
+      <h2>Pick a conversation</h2>
+      <p>Your friends are one click away — messages, reactions and replies all land here in realtime.</p>
+    </div>
+    <div id="chatPanel" class="chat-panel hidden">
+      <header class="chat-header">
+        <button id="chatBackBtn" class="chat-back-btn" type="button" title="Back to friends" aria-label="Back to friends">←</button>
+        <div class="chat-header-dragon" aria-hidden="true"><img src="assets/dragon.svg" alt="" width="1444" height="1089" loading="lazy" decoding="async"></div>
+        <div class="profile">
+          <div id="chatAvatar" class="avatar">?</div>
+          <div>
+            <strong id="chatName">User</strong><span id="chatRoleBadge" class="role-badge header-role hidden"></span>
+            <small id="chatStatus" class="status-line offline"><span class="status-dot" aria-hidden="true"></span>Offline</small>
+          </div>
+        </div>
+        <div class="chat-header-actions">
+          <button id="chatSearchBtn" class="chat-icon-btn" type="button" title="Search this conversation" aria-label="Search this conversation"><svg viewBox="0 0 24 24" fill="none" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          <button id="reportUserBtn" class="chat-icon-btn" type="button" title="Report this user" aria-label="Report this user"><svg viewBox="0 0 24 24" fill="none" width="18" height="18" aria-hidden="true"><path d="M5 3v18M5 4h11l-1.5 3.5L16 11H5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="chat-more-wrap">
+            <button id="chatMoreBtn" class="chat-icon-btn" type="button" title="More options" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg></button>
+            <div id="chatMoreMenu" class="chat-more-menu hidden" role="menu" aria-label="Conversation options">
+              <button type="button" role="menuitem" data-chat-action="theme"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.3" fill="currentColor"/><circle cx="15" cy="9.5" r="1.3" fill="currentColor"/><circle cx="9.8" cy="15" r="1.3" fill="currentColor"/><circle cx="14.6" cy="15.4" r="1.3" fill="currentColor"/></svg>Chat theme</button>
+              <button type="button" role="menuitem" data-chat-action="details"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5M12 7.6v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>User details</button>
+              <button type="button" role="menuitem" data-chat-action="group-settings"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-3-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-3l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.1V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 3 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 3h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6.9Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>Edit group settings</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div id="chatSearchBar" class="chat-search-bar hidden">
+        <input id="chatSearchInput" type="search" placeholder="Search this conversation…" autocomplete="off" spellcheck="false" aria-label="Search this conversation">
+        <span id="chatSearchCount" class="chat-search-count" role="status"></span>
+        <button id="chatSearchPrev" class="chat-search-step" type="button" title="Previous match" aria-label="Previous match">↑</button>
+        <button id="chatSearchNext" class="chat-search-step" type="button" title="Next match" aria-label="Next match">↓</button>
+        <button id="chatSearchClose" class="chat-search-step" type="button" title="Close search" aria-label="Close search">×</button>
+      </div>
+      <div id="messages" class="messages"></div>
+      <div id="dropHint" class="drop-hint hidden" aria-hidden="true">Drop to send</div>
+      <input id="attachInput" class="visually-hidden-input" type="file" multiple tabindex="-1" aria-hidden="true">
+      <div id="typingIndicator" class="typing-indicator hidden">User is typing...</div>
+      <form id="messageForm" class="message-form">
+        <div class="emoji-wrap">
+          <button id="emojiBtn" class="tool-btn" type="button" title="Add emoji" aria-label="Add emoji">
+            <svg viewBox="0 0 24 24" fill="none" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <div id="emojiPicker" class="emoji-picker hidden" role="listbox" aria-label="Emoji picker">
+            <button type="button">😀</button><button type="button">😂</button><button type="button">😍</button><button type="button">👍</button><button type="button">❤️</button><button type="button">🎉</button><button type="button">🙏</button><button type="button">🔥</button>
+          </div>
+        </div>
+        <button id="attachBtn" class="tool-btn" type="button" title="Attach a file" aria-label="Attach a file">
+          <svg viewBox="0 0 24 24" fill="none" width="20" height="20" aria-hidden="true"><path d="M20 11.5 12.3 19a4.6 4.6 0 0 1-6.5-6.5l7.6-7.6a3 3 0 0 1 4.3 4.3l-7.6 7.6a1.5 1.5 0 0 1-2.1-2.1l6.9-6.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="micBtn" class="tool-btn mic-btn" type="button" title="Record a voice message" aria-label="Record a voice message">
+          <svg viewBox="0 0 24 24" fill="none" width="20" height="20" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+        <textarea id="messageInput" rows="1" placeholder="Write a message…" autocomplete="off" maxlength="2000" aria-label="Write a message" spellcheck="true"></textarea>
+        <button type="submit" class="send-btn" title="Send" aria-label="Send message" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4 12 20 4l-5.2 16-3.3-6.3L4 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M11.5 13.7 20 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      </form>
+    </div>
+  </main>
+  <div id="groupSheet" class="group-sheet" aria-hidden="true">
+    <div class="group-card" role="dialog" aria-modal="true" aria-labelledby="groupTitle">
+      <header class="group-card-head">
+        <img src="assets/icon-group.svg" alt="" width="30" height="30" decoding="async">
+        <strong id="groupTitle">Group chat</strong>
+        <button id="closeGroupBtn" type="button" class="icon-btn" aria-label="Close group chat">×</button>
+      </header>
+      <div id="groupBody" class="group-body"></div>
+    </div>
+  </div>
+  <aside id="themePanel" class="theme-panel" aria-label="Theme settings" aria-hidden="true">
+    <div class="theme-title"><strong>Theme</strong><button id="closeThemeBtn" class="icon-btn" type="button" title="Close theme">×</button></div>
+    <p>Choose how ChatBox looks.</p>
+    <div class="theme-options">
+      <button type="button" data-theme="light" class="theme-option"><span class="theme-swatch light-swatch"></span><span>Light</span></button>
+      <button type="button" data-theme="dark" class="theme-option"><span class="theme-swatch dark-swatch"></span><span>Dark</span></button>
+      <button type="button" data-theme="midnight" class="theme-option"><span class="theme-swatch midnight-swatch"></span><span>Midnight</span></button>
+    </div>
+  </aside>
+  <aside id="chatThemeSheet" class="chat-theme-sheet" aria-label="Chat theme" aria-hidden="true">
+    <div class="chat-theme-card" role="dialog" aria-modal="true" aria-labelledby="chatThemeTitle">
+      <header>
+        <strong id="chatThemeTitle">Chat theme</strong>
+        <button id="closeChatThemeBtn" class="chat-theme-close" type="button" title="Close" aria-label="Close chat themes">×</button>
+      </header>
+      <p>Pick a backdrop for this conversation. Your choice is saved on this device.</p>
+      <div id="chatThemeGrid" class="chat-theme-grid"></div>
+      <button id="chatThemeReset" class="chat-theme-reset" type="button">Remove theme</button>
+    </div>
+  </aside>
+</div>
+<button id="fastgptFab" class="fastgpt-fab" type="button" title="FastGPT" aria-label="Open FastGPT">
+  <span class="fastgpt-fab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></svg></span>
+</button>
+<script type="module" src="dist/core.min.js?v=131"></script>
+<script type="module" src="dist/ui.min.js?v=131"></script>
+
+</body>
+</html>

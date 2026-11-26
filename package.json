@@ -1,0 +1,10 @@
+{
+  "name": "chatbox-functions",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

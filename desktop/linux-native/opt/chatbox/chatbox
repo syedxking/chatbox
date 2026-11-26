@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# ChatBox — Linux desktop launcher.
+# Opens the ChatBox web app in a standalone app window (no tabs, no address bar)
+# using whichever Chromium-based browser is already installed, with its own
+# profile so you stay signed in between launches.
+
+set -u
+
+APP_URL="https://saschatbox.web.app/chat.html"
+PROFILE_DIR="${CHATBOX_PROFILE:-$HOME/.config/chatbox-desktop}"
+
+CANDIDATES=(
+  brave-browser
+  brave
+  chromium
+  chromium-browser
+  google-chrome
+  google-chrome-stable
+  microsoft-edge
+  microsoft-edge-stable
+  vivaldi
+  vivaldi-stable
+  opera
+)
+
+BROWSER=""
+for candidate in "${CANDIDATES[@]}"; do
+  if command -v "$candidate" >/dev/null 2>&1; then
+    BROWSER="$candidate"
+    break
+  fi
+done
+
+if [ -z "$BROWSER" ]; then
+  echo "ChatBox needs Chromium, Brave, Chrome or Edge to run." >&2
+  echo "Opening the web app in your default browser instead." >&2
+  xdg-open "$APP_URL" >/dev/null 2>&1 && exit 0
+  exit 1
+fi
+
+mkdir -p "$PROFILE_DIR"
+
+exec "$BROWSER" \
+  --app="$APP_URL" \
+  --class=ChatBox \
+  --user-data-dir="$PROFILE_DIR" \
+  --no-first-run \
+  --no-default-browser-check \
+  --disable-features=Translate \
+  --window-size=1280,820 \
+  "$@"

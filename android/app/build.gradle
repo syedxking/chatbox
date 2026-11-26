@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.chatbox.web'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "app.chatbox.web"
+        minSdk 24
+        targetSdk 34
+        // 1.1.0: talks to chatbox.dpdns.org (the 1.0.0 shell pointed at the
+        // retired Firebase host and handed every redirect to the browser).
+        versionCode 2
+        versionName "1.1.0"
+    }
+
+    /* android/keystore.properties (git-ignored) holds the release key. Building
+       with a stable key is what lets a new APK install over the previous one
+       and what makes v2/v3 signing possible; the 1.0.0 shell was v1-only, which
+       Android 11+ refuses to install for a targetSdk 34 package. */
+    signingConfigs {
+        release {
+            def props = new Properties()
+            def file = rootProject.file('keystore.properties')
+            if (file.exists()) file.withInputStream { props.load(it) }
+            if (props['storeFile']) {
+                storeFile rootProject.file(props['storeFile'])
+                storePassword props['storePassword']
+                keyAlias props['keyAlias']
+                keyPassword props['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            applicationIdSuffix ""
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // No AndroidX: a plain Activity + WebView keeps the APK small (~1 MB).
+}

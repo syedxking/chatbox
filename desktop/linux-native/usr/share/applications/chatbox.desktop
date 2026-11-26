@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ChatBox
+GenericName=Messenger
+Comment=Private messaging for friends and groups
+Exec=/opt/chatbox/chatbox %U
+Icon=chatbox
+Terminal=false
+Categories=Network;Chat;InstantMessaging;
+Keywords=chat;messenger;chatbox;
+StartupWMClass=ChatBox
+StartupNotify=true

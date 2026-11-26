@@ -1,0 +1,16 @@
+Package: chatbox
+Version: 1.0.0
+Section: net
+Priority: optional
+Architecture: amd64
+Maintainer: ChatBox <support@saschatbox.web.app>
+Installed-Size: 120
+Depends: xdg-utils
+Recommends: brave-browser | chromium | chromium-browser | google-chrome-stable | microsoft-edge-stable
+Description: ChatBox desktop client
+ Private messaging for friends and groups.
+ .
+ ChatBox opens in its own app window with a dedicated profile, so you stay
+ signed in and never mix app and browser tabs. Needs a Chromium-based browser
+ (Brave, Chromium, Google Chrome or Microsoft Edge), which most Linux systems
+ already have.

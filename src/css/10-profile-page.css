@@ -1,0 +1,52 @@
+/* =========================================================
+   Profile as its own page (chat.html#/profile) + search rows
+   ========================================================= */
+
+/* The profile fills the viewport instead of floating as a dialog. */
+#profilePage{
+  padding:0;
+  place-items:stretch;
+  background:#f8fafc;
+  overflow:auto;
+}
+#profilePage .profile-page-card{
+  width:100%;
+  max-width:none;
+  min-height:100vh;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  display:flex;
+  flex-direction:column;
+}
+#profilePage .profile-page-header{
+  border-radius:0;
+  position:sticky;
+  top:0;
+  z-index:3;
+  padding:26px 32px 22px;
+}
+#profilePage .profile-page-grid{
+  flex:1;
+  grid-template-columns:minmax(280px,360px) 1fr;
+  align-items:start;
+  max-width:1180px;
+  width:100%;
+  margin:0 auto;
+}
+#profilePage .profile-preview-card{border-right:1px solid #e2e8f0}
+html[data-theme="dark"] #profilePage{background:#0b1120}
+html[data-theme="dark"] #profilePage .profile-page-card{background:#111827}
+
+@media (max-width:760px){
+  #profilePage .profile-page-grid{grid-template-columns:1fr}
+  #profilePage .profile-page-header{padding:20px}
+  #profilePage .profile-page-card{min-height:100%}
+}
+
+/* Search results are clickable: the row opens the profile, the button adds. */
+.add-friend-result{cursor:pointer}
+.add-friend-result:hover{border-color:#c7d2fe;background:#f8faff}
+.add-friend-result .avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.add-friend-result .avatar.has-photo .avatar-fallback{display:none}
+html[data-theme="dark"] .add-friend-result:hover{background:#172033;border-color:#3730a3}

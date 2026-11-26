@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "web": "1.1.0",
+  "webBuild": 131,
+  "released": "2026-11-19",
+  "notes": "ChatBox 1.1: Google sign-in now runs on Clerk, chat data moved to the new Supabase backend, the admin console works on the new session, sign-in problems now explain themselves, and the app updates itself. An installed copy only needs a reload.",
+  "downloads": {
+    "win": "https://chatbox.dpdns.org/downloads/ChatBox-1.0.0-win-x64.zip",
+    "linux": "https://chatbox.dpdns.org/downloads/chatbox-1.0.0-linux-x64.tar.gz"
+  }
+}

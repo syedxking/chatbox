@@ -1,0 +1,7 @@
+/home/omes/Downloads/chatbox/android/.apk-build/classes/app/chatbox/web/MainActivity$ChatWebViewClient.class
+/home/omes/Downloads/chatbox/android/.apk-build/classes/app/chatbox/web/MainActivity$ChatWebChromeClient.class
+/home/omes/Downloads/chatbox/android/.apk-build/classes/app/chatbox/web/R$style.class
+/home/omes/Downloads/chatbox/android/.apk-build/classes/app/chatbox/web/R$mipmap.class
+/home/omes/Downloads/chatbox/android/.apk-build/classes/app/chatbox/web/R$string.class
+/home/omes/Downloads/chatbox/android/.apk-build/classes/app/chatbox/web/R.class
+/home/omes/Downloads/chatbox/android/.apk-build/classes/app/chatbox/web/MainActivity.class

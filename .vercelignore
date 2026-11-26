@@ -1,0 +1,60 @@
+# Vercel deployment excludes — the site is static; everything below is
+# either 284 MB of installers, build inputs, tooling or server code Vercel
+# must not treat as a function.
+
+# dependencies / tooling
+node_modules/
+.pnpm-store/
+
+# the Electron desktop app (built elsewhere, shipped as downloads/)
+APP/
+android/
+desktop/
+
+# firebase + cloud functions (root index.js is a Cloud Function entrypoint —
+# leaving it in makes Vercel try to deploy it as a serverless function)
+functions/
+index.js
+firebase.json
+firestore.rules
+database.rules.json
+firestore-debug.log
+.firebaserc
+
+# heavy binaries (served from Firebase/Supabase Storage for now). The Android
+# package is tiny and Vercel refuses nothing about it, so it ships: the download
+# button used to 404 and fall back to a mirror carrying the broken 1.0.0 build.
+downloads/*
+!downloads/*.apk.b64
+chatbox-deploy-v27.zip
+
+# build inputs and tooling: dist/ is the only build output the site loads,
+# so the readable sources must never be uploaded
+src/
+tools/
+build.mjs
+core.generated.js
+
+# migration workspace (schema, adapter, tests — never served)
+migration/
+.build/
+audit/
+preview/
+
+# secrets and local state
+.env*
+.freebuff/
+.vercel/
+*.log
+
+# Operations API keys live here as plain files (git-ignored too): they are read
+# by tools/push-ops-secrets.mjs and must never be uploaded as static files.
+secrets/
+
+# docs and repo metadata
+*.md
+.git/
+.github/
+
+# NOTE: dragon.svg and mobile-chat.png are referenced by all four pages —
+# they must ship, so they are deliberately NOT ignored here.

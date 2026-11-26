@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signing you in · ChatBox</title>
+<script src="js/stack-config.js"></script>
+<style>
+  body{margin:0;height:100vh;display:grid;place-items:center;background:#0b0f1a;color:#e8ecf6;
+    font-family:system-ui,-apple-system,Segoe UI,sans-serif;text-align:center;padding:24px}
+  h1{font-size:18px;margin:0 0 6px}p{margin:0;opacity:.7;font-size:13.5px}
+  a{color:#8ab4ff}
+</style>
+</head>
+<body>
+<div><h1>Finishing sign-in…</h1><p id="msg">One moment.</p></div>
+<script type="module">
+(async function () {
+  var cfg = (window.CHATBOX_STACK && window.CHATBOX_STACK.clerk) || {};
+  var msg = document.getElementById("msg");
+  function fail(t) {
+    if (msg) msg.innerHTML = t + ' <a href="/">Back to ChatBox</a>';
+  }
+  if (!cfg.publishableKey || !cfg.frontendApi) { fail("Clerk is not configured."); return; }
+  var HOST = String(cfg.frontendApi).replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  try {
+    // Clerk's npm proxy answers 404 for `…/@clerk/clerk-js@5/+esm`; the
+    // official browser bundle is served from the same frontend API. Load it
+    // as a script (which installs window.Clerk) instead of a dynamic import.
+    var clerk = await new Promise(function (resolve, reject) {
+      if (window.Clerk && typeof window.Clerk.load === "function") return resolve(window.Clerk);
+      var script = document.createElement("script");
+      script.src = "https://" + HOST + "/npm/@clerk/clerk-js@5/dist/clerk.browser.js";
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.setAttribute("data-clerk-publishable-key", cfg.publishableKey);
+      script.onload = function () { resolve(window.Clerk); };
+      script.onerror = function () { reject(new Error("Clerk could not be loaded from " + HOST)); };
+      document.head.appendChild(script);
+    });
+    if (typeof clerk === "function") clerk = new clerk(cfg.publishableKey);
+    if (!clerk) throw new Error("Clerk did not install itself on this page");
+    await clerk.load();
+    // The transfer may already have produced a session; only finish the
+    // handshake when it did not.
+    if (!clerk.session) await clerk.handleRedirectCallback();
+    // Claim the migrated profile before handing over, so the app never boots
+    // on a signed-in-but-unlinked session. Best effort: the app claims again
+    // on load (js/auth-clerk.js autoLink), so a failure here is not fatal.
+    try {
+      if (msg) msg.textContent = "Linking your account…";
+      var tok = clerk.session ? await clerk.session.getToken() : null;
+      if (tok) {
+        var linked = await fetch("/api/link", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + tok },
+          credentials: "same-origin",
+        });
+        if (!linked.ok) console.warn("Profile link returned", linked.status);
+      }
+    } catch (linkErr) {
+      console.warn("Profile link skipped:", linkErr);
+    }
+    // This page is only reached from a Clerk redirect, so keep the tab on
+    // Clerk for the hop into the app (per-tab flag, see js/flags.js).
+    try { sessionStorage.setItem("chatbox:flags:tab", JSON.stringify({ auth: "clerk" })); } catch (_) {}
+    location.replace("/chat.html");
+  } catch (err) {
+    var detail = (err && err.errors && err.errors[0] && err.errors[0].longMessage) ||
+      (err && err.message) || String(err);
+    fail("Sign-in could not be completed: " + detail + ".");
+  }
+})();
+</script>
+</body>
+</html>

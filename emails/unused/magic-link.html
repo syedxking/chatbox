@@ -1,0 +1,76 @@
+<!-- UNUSED TEMPLATE — reference only, not wired into ChatBox.
+     ChatBox never triggers Clerk's magic-link email: the only sign-in strategies
+     it calls are oauth_google (js/auth-clerk.js), password, email_code and
+     reset_password_email_code (js/auth-password.js), and no prebuilt Clerk
+     <SignIn/> component is mounted. Until an email_link strategy is added to the
+     sign-in code, this template is dead — do not expect it to send anything.
+
+     If magic-link sign-in is ever added, paste this into Clerk → Customization →
+     Emails → Magic link - Sign in → HTML mode. Clerk's link variable is
+     magic_link (required; verified against the live magic_link_sign_in template,
+     which uses href="magic_link" in braces). The action_url variable is NOT
+     available on magic-link templates and would render an empty link.
+     Start at the <table> below; the dashboard adds its own document wrapper. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6fb;padding:32px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e5e9f2;border-radius:14px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <tr>
+              <td style="background:#0e1526;padding:22px 28px;">
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="vertical-align:middle;">
+                      <img src="https://chatbox.dpdns.org/assets/icon-512.png" width="40" height="40" alt="ChatBox" style="display:block;border-radius:10px;" />
+                    </td>
+                    <td style="vertical-align:middle;padding-left:12px;">
+                      <span style="font-size:19px;font-weight:700;color:#ffffff;letter-spacing:-0.2px;">ChatBox</span><br />
+                      <span style="font-size:12px;color:#9aa7bd;">chatbox.dpdns.org</span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px 28px 8px 28px;">
+                <p style="margin:0 0 8px 0;font-size:13px;font-weight:600;letter-spacing:0.4px;text-transform:uppercase;color:#5b6b85;">Magic link sign-in</p>
+                <h1 style="margin:0 0 12px 0;font-size:22px;line-height:1.3;color:#0e1526;">Sign in to ChatBox</h1>
+                <p style="margin:0 0 22px 0;font-size:15px;line-height:1.6;color:#45536b;">
+                  Use the button below to finish signing in. The link expires in {{ttl_minutes}} minutes and can only be used once — if it has expired, request a new one from the sign-in page.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:0 28px;">
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td align="center" bgcolor="#2f6fed" style="border-radius:10px;">
+                      <a href="{{magic_link}}" style="display:inline-block;padding:14px 30px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;">Sign in to ChatBox</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:22px 28px 0 28px;">
+                <p style="margin:0 0 18px 0;font-size:13px;line-height:1.6;color:#7b899f;">
+                  Button not working? Paste this link into your browser:<br />
+                  <a href="{{magic_link}}" style="color:#2f6fed;text-decoration:none;word-break:break-all;">{{magic_link}}</a>
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:0 28px 28px 28px;">
+                <hr style="border:0;border-top:1px solid #e5e9f2;margin:0 0 16px 0;" />
+                <p style="margin:0;font-size:12px;line-height:1.6;color:#7b899f;">
+                  This email was sent by ChatBox because a sign-in link was requested for your account.<br />
+                  ChatBox · <a href="https://chatbox.dpdns.org" style="color:#2f6fed;text-decoration:none;">chatbox.dpdns.org</a> · © {{current_year}} ChatBox
+                </p>
+              </td>
+            </tr>
+          </table>
+          <p style="margin:14px 0 0 0;font-size:11px;color:#8b98ad;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            Didn’t request this link? You can ignore this email — nobody can sign in without opening it.
+          </p>
+        </td>
+      </tr>
+</table>

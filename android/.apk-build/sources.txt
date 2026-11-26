@@ -1,0 +1,2 @@
+app/src/main/java/app/chatbox/web/MainActivity.java
+/home/omes/Downloads/chatbox/android/.apk-build/gen/app/chatbox/web/R.java

@@ -1,0 +1,74 @@
+ADMIN PANEL EMPTY ON VERCEL — FIX CHECKLIST
+==========================================
+
+Your screenshots show Overview stats as "—", Users table blank,
+Announcements stuck on "Loading…". Auth works; DATA does not.
+
+The green "Firebase connected" badge was always static (now it turns
+red when load fails). Local network worked because rules/API key
+were OK for that origin; Vercel is a different origin.
+
+────────────────────────────────────────
+1) DEPLOY RULES (required)
+────────────────────────────────────────
+From the folder that has firebase.json, firestore.rules, database.rules.json:
+
+  firebase use sohaib-chatbox-20260910
+  firebase deploy --only firestore:rules,database
+
+Wait until both succeed. Then hard-refresh admin:
+  Ctrl+Shift+R  (or clear site data for chatbox33.vercel.app)
+
+────────────────────────────────────────
+2) API KEY REFERRERS (very common Vercel failure)
+────────────────────────────────────────
+Google Cloud Console → APIs & Services → Credentials
+→ open the Browser key used by this Firebase project
+→ Application restrictions → HTTP referrers
+Add:
+  https://chatbox33.vercel.app/*
+  https://*.vercel.app/*
+  http://localhost/*
+  http://127.0.0.1/*
+
+Save. Wait 1–2 minutes.
+
+────────────────────────────────────────
+3) FIREBASE AUTH AUTHORIZED DOMAINS
+────────────────────────────────────────
+Firebase Console → Authentication → Settings → Authorized domains
+Must include:
+  chatbox33.vercel.app
+  (localhost is automatic)
+
+────────────────────────────────────────
+4) UPLOAD FIXED admin.js
+────────────────────────────────────────
+Replace admin.js on Vercel with the fixed file from this package.
+Redeploy the site. Hard refresh.
+
+The new admin.js:
+  - Refreshes the ID token before reading (helps first load on Vercel)
+  - Shows real errors on Overview (stats become "!" + message)
+  - Turns the live badge red when data fails
+  - Clearer toasts for permission-denied / API key / network
+
+────────────────────────────────────────
+5) CONFIRM IN BROWSER
+────────────────────────────────────────
+Open https://chatbox33.vercel.app/admin.html
+F12 → Console. Look for:
+  - permission-denied  → rules not deployed or wrong admin email
+  - API_KEY / referrer → step 2
+  - Failed to fetch / CORS → rare; check vercel.json CSP is the one in repo
+
+────────────────────────────────────────
+6) FREE (SPARK) PLAN LIMITS
+────────────────────────────────────────
+Admin delete only removes the Firestore profile (not Auth login).
+Block/suspend only set flags in Firestore; client signs the user out
+when it sees blocked/suspended. Full Auth disable needs Blaze + Functions.
+
+────────────────────────────────────────
+Admin email in code and rules must stay:
+  sharjeelaillia@gmail.com

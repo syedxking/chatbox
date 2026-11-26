@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en" data-build="131">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#05070f">
+  <meta name="description" content="ChatBox — realtime chat with live presence, typing, replies and a private profile. Sign in with Google, claim your @handle, and stay signed in on every device.">
+  <title>ChatBox 1.1 — say it, it's already there</title>
+  <link rel="icon" type="image/svg+xml" href="assets/dragon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- Boot loader styles are inline: they must paint before any stylesheet arrives. -->
+  <style>
+    .boot{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(620px 380px at 50% 38%,rgba(198,255,79,.16),transparent 68%),radial-gradient(520px 320px at 80% 90%,rgba(99,102,241,.16),transparent 70%),#05070f;transition:opacity .45s ease,visibility .45s ease}
+    .boot.boot-done{opacity:0;visibility:hidden}
+    .boot-inner{display:flex;flex-direction:column;align-items:center;gap:14px}
+    .boot-mark{position:relative;width:104px;height:104px;display:grid;place-items:center}
+    .boot-mark img{width:90px;height:90px;object-fit:contain;border-radius:24px;background:#fff;box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.14);animation:bootPulse 1.9s ease-in-out infinite}
+    .boot-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 62%,rgba(198,255,79,.9) 82%,transparent 96%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:bootSpin 1.15s linear infinite}
+    .boot-name{font:800 20px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e8eefc;letter-spacing:-.4px}
+    .boot-name b{color:#c6ff4f}
+    .boot-bar{width:132px;height:3px;border-radius:999px;background:rgba(148,163,184,.18);overflow:hidden;margin-top:2px}
+    .boot-bar i{display:block;width:42%;height:100%;border-radius:999px;background:linear-gradient(90deg,#c6ff4f,#7dffb2);animation:bootSlide 1.25s ease-in-out infinite}
+    .boot-note{font:600 11px/1 system-ui,sans-serif;color:#64748b;letter-spacing:.16em;text-transform:uppercase;margin-top:4px}
+    @keyframes bootSpin{to{transform:rotate(360deg)}}
+    @keyframes bootPulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.06);opacity:1}}
+    @keyframes bootSlide{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+    @media (prefers-reduced-motion:reduce){.boot-mark img,.boot-ring,.boot-bar i{animation:none}.boot{transition:none}}
+  </style>
+  <link rel="stylesheet" href="dist/chat.min.css?v=131">
+  <link rel="stylesheet" href="landing.css?v=6">
+  <script src="js/stack-config.js?v=131"></script>
+  <script src="js/flags.js?v=131"></script>
+  <script src="js/auth-clerk.js?v=131" defer></script>
+  <script src="js/auth-password.js?v=131" defer></script>
+  <script src="js/update-check.js" defer></script>
+  <script src="js/observability.js" defer></script>
+
+  <!-- PostHog analytics through the managed reverse proxy. api_host must stay
+       the public origin: that is the proxied endpoint PostHog serves, and it
+       keeps the SDK same-origin under the CSP. -->
+  <script>
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+  posthog.init("phc_CfRk2c4QJbxBrBy3t2tLHKLJ556FBCX3qgoDaDxvukei", {
+    api_host: "https://chatbox.dpdns.org",
+    ui_host: "https://us.posthog.com",
+    defaults: "2026-05-30",
+    person_profiles: "identified_only"
+  });
+  </script>
+</head>
+<body class="landing">
+
+<!-- ── branded boot loader ─────────────────────────────── -->
+<div id="bootLoader" class="boot" aria-hidden="true">
+  <div class="boot-inner">
+    <div class="boot-mark">
+      <span class="boot-ring"></span>
+      <img src="assets/icon-192.png" alt="">
+    </div>
+    <div class="boot-name">Chat<b>Box</b></div>
+    <div class="boot-bar"><i></i></div>
+    <div class="boot-note">Securing your session</div>
+  </div>
+</div>
+<script>
+  (function () {
+    var el = document.getElementById("bootLoader");
+    if (!el) return;
+    var t0 = Date.now(), MIN = 700, MAX = 6000, done = false;
+    function hide() {
+      if (done) return;
+      done = true;
+      var wait = Math.max(0, MIN - (Date.now() - t0));
+      setTimeout(function () {
+        el.classList.add("boot-done");
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520);
+      }, wait);
+    }
+    window.addEventListener("load", hide);
+    var hardStop = setTimeout(hide, MAX);
+    window.addEventListener("load", function () { clearTimeout(hardStop); });
+  })();
+</script>
+
+<!-- ── site header ─────────────────────────────────────── -->
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="ChatBox home">
+      <img src="assets/dragon.svg" alt="">
+      <span class="name">Chat<b>Box</b></span>
+    </a>
+    <nav class="links" aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#download">Download</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+    <span class="spacer"></span>
+    <span class="live-pill"><i class="dot"></i> All systems live</span>
+    <button class="btn btn-ghost btn-sm" type="button" data-open-login>Log in</button>
+    <button class="btn btn-primary btn-sm" type="button" data-open-login data-auth="signup">Get started</button>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap">
+    <!-- What changed in this release. The update line is rewritten by
+         js/update-check.js when /version.json announces a newer build. -->
+    <div class="update-strip reveal is-in" id="updateStrip">
+      <span class="update-badge">New</span>
+      <p><strong>ChatBox 1.1 is live.</strong>
+        <span id="updateStripText">Sign-in moves to our new identity system and the chat backend is faster.
+          Already installed the app? Open it and reload — it picks the new build up automatically.</span></p>
+      <a class="btn btn-ghost btn-sm" href="#download">Update the app</a>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="pill reveal is-in"><i class="dot"></i> Realtime · private · free forever</span>
+        <h1 class="reveal is-in">Say it.<br><span class="accent">It's already <em>there</em></span>.</h1>
+        <p class="sub reveal is-in">ChatBox moves at the speed of a thought — messages land before you
+          finish blinking, with live presence, typing and read state. No feed, no ads, no
+          algorithm deciding who hears you. Just a room that keeps up.</p>
+        <div class="cta-row reveal is-in">
+          <button class="btn btn-primary btn-lg" type="button" data-open-login data-auth="signup">
+            Create your room
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <a class="btn btn-ghost btn-lg" href="#how">See how it works</a>
+        </div>
+        <div class="trust reveal is-in">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg> Email stays hidden</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg> Google sign-in · email stays hidden</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg> Installs as an app</span>
+        </div>
+        <div class="proof reveal is-in">
+          <div class="proof-avatars" aria-hidden="true">
+            <span class="pa pa1">A</span><span class="pa pa2">S</span><span class="pa pa3">M</span><span class="pa pa4">+</span>
+          </div>
+          <p><b>Built for small rooms.</b> Real people, real replies, zero noise.</p>
+        </div>
+      </div>
+
+      <div class="stage reveal is-in">
+        <div class="stage-ring" aria-hidden="true"></div>
+        <div class="stage-glow" aria-hidden="true"></div>
+
+        <div class="float float-a"><i class="dot"></i> Sana joined the room</div>
+        <div class="float float-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12 5 5L22 2"/></svg> Read · 09:42</div>
+
+        <div class="room">
+          <div class="room-bar">
+            <span class="room-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="room-title">the quiet room</span>
+            <span class="room-live"><i class="dot"></i> 3 online</span>
+          </div>
+          <div class="room-head">
+            <div class="room-avatar">A</div>
+            <div class="who"><b>Ayesha Khan</b><small>@ayesha_k · typing…</small></div>
+            <div class="room-icons" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2.1z"/></svg>
+            </div>
+          </div>
+          <div class="thread">
+            <div class="bubble in">Hey! Did the new build go out?<span class="time">09:41</span></div>
+            <div class="bubble out">Just pushed it <span class="time">09:41 <span class="ticks">✓✓</span></span></div>
+            <div class="bubble in">Loading is way faster now, nice.<span class="time">09:42</span></div>
+            <div class="bubble out">Presence and typing are live too — try it on your phone.<span class="time">09:42 <span class="ticks">✓✓</span></span></div>
+            <div class="reaction-line"><span class="reaction">🔥 2</span><span class="reaction">❤️ 3</span></div>
+            <div class="bubble in">Installing it now 📲<span class="time">09:43</span></div>
+            <div class="typing" aria-label="Ayesha is typing"><i></i><i></i><i></i><span>typing</span></div>
+          </div>
+          <div class="composer">
+            <div class="composer-field">Write something…</div>
+            <div class="composer-send" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="id-chip">
+          <span class="id-avatar">A</span>
+          <div><b>@ayesha_k</b><small>your public identity</small></div>
+          <span class="id-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="stats reveal" role="list">
+      <div class="stat" role="listitem"><span class="stat-label">Delivery</span><b>&lt; 100ms</b><span>feels instant, because it is</span></div>
+      <div class="stat" role="listitem"><span class="stat-label">Presence</span><b>Live</b><span>typing, online, read state</span></div>
+      <div class="stat" role="listitem"><span class="stat-label">Identity</span><b>@handle</b><span>log in with username, not just Google</span></div>
+      <div class="stat" role="listitem"><span class="stat-label">Privacy</span><b>0 ads</b><span>your email never leaves the profile</span></div>
+    </div>
+  </div>
+
+
+  <!-- ── download: desktop + android ───────────────────────── -->
+  <section id="download" class="dl">
+    <div class="wrap">
+      <div class="dl-head reveal">
+        <span class="how-kicker">Get the app</span>
+        <h2>ChatBox for <em>every screen</em> you own.</h2>
+        <p>One account, one set of rooms. The desktop and Android apps talk to the same backend as
+          the website — install on as many devices as you like.</p>
+      </div>
+
+      <div class="dl-grid">
+        <article class="dl-card reveal">
+          <span class="dl-badge">Linux</span>
+          <h3>Linux desktop</h3>
+          <p>The full desktop application with its own Chromium engine — it opens in a real app
+            window and never in your browser. Inside you get an <b>AppImage</b> that runs on any
+            distribution and a <b>.deb</b> that adds ChatBox to your applications menu.</p>
+          <a class="btn btn-primary btn-sm" href="downloads/chatbox-1.1.0-linux-x64.tar.gz" download>Download for Linux</a>
+          <span class="dl-meta">x86_64 · AppImage + .deb · 174 MB · version 1.1.0</span>
+        </article>
+
+        <article class="dl-card reveal">
+          <span class="dl-badge">Windows</span>
+          <h3>Windows desktop</h3>
+          <p>The full desktop application with its own Chromium engine, so Edge, Chrome and
+            Firefox are not needed. Unzip, then double-click <b>Install ChatBox.bat</b>: it installs
+            into your user folder and puts a ChatBox icon on your Desktop and in the Start Menu —
+            no administrator password, nothing in Program Files.</p>
+          <a class="btn btn-primary btn-sm" href="downloads/ChatBox-1.1.0-win-x64.zip" download>Download for Windows</a>
+          <span class="dl-meta">64-bit · Windows 10/11 · 110 MB · installer + uninstaller · version 1.1.0</span>
+        </article>
+
+        <article class="dl-card reveal">
+          <span class="dl-badge">Android</span>
+          <h3>Android app</h3>
+          <p>The full app for phones and tablets — it opens straight into ChatBox, signs in
+            inside the app and never hands you off to the browser. Allow “install unknown apps”
+            once for your browser, then open the file to install. Already on 1.0.0? Uninstall it
+            first — this build carries a stable release signature.</p>
+          <button class="btn btn-primary btn-sm" type="button" id="apkDownloadBtn" data-apk="downloads/ChatBox-1.1.0.apk.b64">Download APK</button>
+          <span class="dl-meta">Android 7.0+ · signed v2 + v3 · version 1.1.0</span>
+        </article>
+      </div>
+
+      <p class="dl-note reveal">Already installed ChatBox? <b>Open it — it checks the release feed and offers the update</b>,
+        or reload the window to pick up the new build. Fresh install? Pick your platform above, or
+        <a href="chat.html">open the web app</a> — it runs in any browser and installs as a PWA from the address bar.</p>
+    </div>
+  </section>
+
+  <!-- ── how it works: the cream editorial break ─────────── -->
+  <section id="how" class="how">
+    <div class="wrap">
+      <div class="how-head">
+        <span class="how-kicker">How you get in</span>
+        <h2>Three steps. Then it's just <em>talking</em>.</h2>
+        <p>Google gets you in the door. Your profile is what makes it yours — and the same Google account brings you back on any device.</p>
+      </div>
+      <div class="steps">
+        <article class="step reveal">
+          <span class="step-no">01</span>
+          <div class="step-visual">
+            <div class="g-mock">
+              <span class="g-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M21.35 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h5.24a4.48 4.48 0 0 1-1.94 2.94v2.44h3.14c1.84-1.69 2.91-4.18 2.91-7.41Z"/><path fill="#34A853" d="M12 21.75c2.63 0 4.84-.87 6.45-2.36l-3.14-2.44c-.87.58-1.98.92-3.31.92-2.54 0-4.7-1.72-5.47-4.03H3.28v2.52A9.75 9.75 0 0 0 12 21.75Z"/><path fill="#FBBC05" d="M6.53 13.84A5.87 5.87 0 0 1 6.22 12c0-.64.11-1.27.31-1.84V7.64H3.28A9.75 9.75 0 0 0 2.25 12c0 1.57.38 3.05 1.03 4.36l3.25-2.52Z"/><path fill="#EA4335" d="M12 6.13c1.43 0 2.71.49 3.72 1.45l2.79-2.79C16.83 3.11 14.63 2.25 12 2.25a9.75 9.75 0 0 0-8.72 5.39l3.25 2.52c.77-2.31 2.93-4.03 5.47-4.03Z"/></svg></span>
+              <span>Continue with Google</span>
+            </div>
+          </div>
+          <h3>Sign in with Google</h3>
+          <p>One tap. No forms, no code, no waiting for an email to arrive.</p>
+        </article>
+        <article class="step reveal reveal-d1">
+          <span class="step-no">02</span>
+          <div class="step-visual">
+            <div class="mini-form">
+              <span class="mf-row"><span class="mf-check">✓</span> Display name</span>
+              <span class="mf-row"><span class="mf-at">@</span> ayesha_k <span class="mf-ok">free</span></span>
+              <span class="mf-row"><span class="mf-dot"></span> Password <span class="mf-strength"><i></i><i></i><i></i><i></i></span></span>
+            </div>
+          </div>
+          <h3>Claim your identity</h3>
+          <p>ChatBox builds your profile from Google — choose the display name and @username friends will see.</p>
+        </article>
+        <article class="step reveal reveal-d2">
+          <span class="step-no">03</span>
+          <div class="step-visual">
+            <div class="login-mock">
+              <span class="lm"><b>@</b> ayesha_k</span>
+              <span class="lm-dots">••••••••</span>
+              <span class="lm-btn">Log in</span>
+            </div>
+          </div>
+          <h3>Log in anywhere</h3>
+          <p>Next time it is one tap: the same Google account on phone, desktop and browser. There is no ChatBox password to remember.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section id="features">
+      <div class="head reveal">
+        <div class="kicker">What's inside</div>
+        <h2>Small app. Everything you actually use.</h2>
+        <p>No stories, no algorithm, no noise — just the parts that make a conversation feel alive.</p>
+      </div>
+      <div class="bento">
+        <article class="card card-wide reveal">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <div class="card-body">
+            <h3>Realtime by default</h3>
+            <p>Messages, read state and presence sync the moment they happen — no refresh, no polling, no “is this thing on?”.</p>
+          </div>
+          <div class="stream" aria-hidden="true">
+            <span class="st in">Shipped it 🚀</span>
+            <span class="st out">Already? 👀</span>
+            <span class="st in">Check your phone</span>
+            <span class="st-dot"><i></i><i></i><i></i></span>
+          </div>
+        </article>
+        <article class="card reveal reveal-d1">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
+          <h3>Presence &amp; typing</h3>
+          <p>See who's around and when someone is writing, so conversations feel like a room, not email.</p>
+        </article>
+        <article class="card reveal reveal-d2">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 10h8M8 14h5"/></svg></div>
+          <h3>Welcoming &amp; easy to use</h3>
+          <p>New members get a one-time welcome note. Find friends and messages with search, react quickly, and jump to the latest in busy chats.</p>
+        </article>
+        <article class="card reveal" id="control">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v5c0 5.2-3.2 8.5-8 10-4.8-1.5-8-4.8-8-10V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></div>
+          <h3>Owner-controlled</h3>
+          <p>Manage roles, reports and announcements with templates and targeted audiences (everyone, new, verified, inactive). Engagement stats help you see what’s getting attention.</p>
+        </article>
+        <article class="card reveal reveal-d1">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <h3>Profile &amp; status</h3>
+          <p>Set a display name, @username and a short status (“what you’re up to”). Your email stays private and passwords are never shown.</p>
+        </article>
+        <article class="card card-full reveal reveal-d2">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
+          <h3>Install it once</h3>
+          <p>Add ChatBox to your home screen and it opens like an app — full screen, no browser chrome.</p>
+          <div class="pwa-chip" aria-hidden="true"><span class="pwa-icon"></span><div><b>ChatBox</b><small>Add to Home Screen</small></div><span class="pwa-plus">＋</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="privacy" class="privacy">
+      <div class="privacy-copy reveal">
+        <div class="kicker">Privacy, by design</div>
+        <h2>Your email is nobody's business.</h2>
+        <p>ChatBox separates your private account from your public identity. People find you by
+          <strong>@username</strong>; the address you signed up with never appears in a profile,
+          a search result or a message.</p>
+        <ul class="privacy-list">
+          <li><span class="tick">✓</span> Login email stored privately, never mirrored</li>
+          <li><span class="tick">✓</span> Username changes limited to once every 30 days</li>
+          <li><span class="tick">✓</span> Block, mute and report enforced server-side</li>
+        </ul>
+        <button class="btn btn-primary" type="button" data-open-login data-auth="signup">Claim your @handle</button>
+      </div>
+      <div class="profile-mock reveal reveal-d1" aria-hidden="true">
+        <div class="pm-cover"></div>
+        <div class="pm-body">
+          <div class="pm-avatar">A</div>
+          <div class="pm-name">Ayesha Khan</div>
+          <div class="pm-handle">@ayesha_k</div>
+          <div class="pm-chips"><span>online</span><span>member</span></div>
+          <div class="pm-rows">
+            <div class="pm-row"><span>Email</span><b class="pm-hidden">hidden from everyone</b></div>
+            <div class="pm-row"><span>Last seen</span><b>just now</b></div>
+            <div class="pm-row"><span>Username lock</span><b>30 days</b></div>
+          </div>
+          <div class="pm-foot">This is what friends see.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="ribbon" aria-hidden="true">
+    <div class="ribbon-track">
+      <span>realtime</span><i>✳</i><span>private by default</span><i>✳</i><span>@yourname</span><i>✳</i><span>no ads ever</span><i>✳</i><span>installs anywhere</span><i>✳</i><span>typing &amp; presence</span><i>✳</i>
+      <span>realtime</span><i>✳</i><span>private by default</span><i>✳</i><span>@yourname</span><i>✳</i><span>no ads ever</span><i>✳</i><span>installs anywhere</span><i>✳</i><span>typing &amp; presence</span><i>✳</i>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section>
+      <div class="band reveal">
+        <img class="dragon" src="assets/dragon.svg" alt="">
+        <div>
+          <h2>One minute to your first conversation.</h2>
+          <p>Create an account, claim your handle, add a friend. No setup wizard, no card, no ads.</p>
+        </div>
+        <button class="btn btn-primary btn-lg" type="button" data-open-login data-auth="signup">Create your account</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap foot">
+    <a class="brand" href="#top"><img src="assets/dragon.svg" alt=""><span class="name">Chat<b>Box</b></span></a>
+    <span class="foot-copy">© 2026 ChatBox · Made for small rooms</span>
+    <nav>
+      <a href="#privacy">Privacy</a>
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#download">Download</a>
+    </nav>
+  </div>
+  <div class="wrap foot-credit">This website is created by SAS team</div>
+</footer>
+
+<!-- ── login / signup dialog ───────────────────────────── -->
+<div id="loginModal" class="login-modal" hidden>
+  <div class="login-backdrop" data-close-login></div>
+  <div class="login-dialog" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button class="login-close" type="button" data-close-login aria-label="Close login">×</button>
+
+    <aside class="login-aside" aria-hidden="true">
+      <div class="la-brand"><img src="assets/dragon.svg" alt=""><span>Chat<b>Box</b></span></div>
+      <div class="la-copy">
+        <span class="la-kicker">The quiet room</span>
+        <h2>Your seat is <em>saved</em>.</h2>
+        <p>Google or username. Public handle, private email. One app that never sells your attention.</p>
+      </div>
+      <ul class="la-list">
+        <li><span>01</span> Sign in with Google</li>
+        <li><span>02</span> Claim your @handle</li>
+        <li><span>03</span> Start talking</li>
+      </ul>
+      <div class="la-note">Realtime · installable · free</div>
+    </aside>
+
+    <div class="auth-card">
+      <div class="auth-brand-row">
+        <div class="brand-icon auth-dragon-logo" aria-hidden="true"><img src="assets/dragon.svg" alt="ChatBox dragon logo"></div>
+        <div>
+          <div class="auth-kicker" id="authKicker">GOOD TO SEE YOU</div>
+          <h1 id="authTitle">Welcome back</h1>
+        </div>
+      </div>
+      <p id="authSubtitle"><strong>Sign in to pick up where the room left off.</strong></p>
+
+      <div id="authMessage" class="auth-message"></div>
+      <p id="authInlineError" class="auth-inline-error" role="alert" aria-live="polite"></p>
+
+      <div id="stackSignin" class="auth-stack-note" hidden>
+        <p><strong>ChatBox signs in with Google.</strong> Same account, same chats — sign-in now runs on the new identity system.</p>
+      </div>
+
+      <div id="stackSigninProblem" class="auth-stack-problem" role="alert" aria-live="polite" hidden>
+        <p id="stackSigninProblemText"></p>
+        <div class="auth-stack-actions">
+          <button id="stackRetryBtn" class="text-button" type="button">Try again</button>
+        </div>
+      </div>
+
+      <div class="auth-segment" role="tablist" aria-label="Sign-in method">
+        <button type="button" role="tab" class="auth-segment-btn active" data-auth-method="google" aria-selected="true">Google</button>
+        <button type="button" role="tab" class="auth-segment-btn" data-auth-method="password" aria-selected="false">Email/Username</button>
+      </div>
+
+      <form id="authForm">
+        <input id="nameInput" class="hidden" type="text" placeholder="Display name" autocomplete="name" minlength="2" maxlength="50">
+        <input id="usernameInput" class="hidden" type="text" placeholder="Username (e.g. ayesha_k)" minlength="3" maxlength="20" autocapitalize="none" spellcheck="false" autocomplete="username">
+        <input id="loginIdentifierInput" class="auth-login-field" type="text" placeholder="Username or email" maxlength="64" autocomplete="username">
+        <input id="emailInput" class="hidden" type="email" placeholder="Email address" autocomplete="email">
+        <input id="passwordInput" type="password" placeholder="Password" required minlength="8" autocomplete="current-password">
+        <input id="confirmPasswordInput" class="hidden" type="password" placeholder="Confirm password" minlength="8" autocomplete="new-password">
+        <button type="submit" id="authSubmit">Log in</button>
+      </form>
+
+      <div class="auth-divider"><span>or continue with</span></div>
+      <button id="googleAuthBtn" class="google-button" type="button">
+        <span class="google-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M21.35 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h5.24a4.48 4.48 0 0 1-1.94 2.94v2.44h3.14c1.84-1.69 2.91-4.18 2.91-7.41Z"/><path fill="#34A853" d="M12 21.75c2.63 0 4.84-.87 6.45-2.36l-3.14-2.44c-.87.58-1.98.92-3.31.92-2.54 0-4.7-1.72-5.47-4.03H3.28v2.52A9.75 9.75 0 0 0 12 21.75Z"/><path fill="#FBBC05" d="M6.53 13.84A5.87 5.87 0 0 1 6.22 12c0-.64.11-1.27.31-1.84V7.64H3.28A9.75 9.75 0 0 0 2.25 12c0 1.57.38 3.05 1.03 4.36l3.25-2.52Z"/><path fill="#EA4335" d="M12 6.13c1.43 0 2.71.49 3.72 1.45l2.79-2.79C16.83 3.11 14.63 2.25 12 2.25a9.75 9.75 0 0 0-8.72 5.39l3.25 2.52c.77-2.31 2.93-4.03 5.47-4.03Z"/></svg></span>
+        <span>Continue with Google</span>
+      </button>
+      <button id="forgotPasswordBtn" class="text-button forgot-button" type="button">Forgot password?</button>
+      <button id="toggleAuth" class="auth-switch" type="button">Create a new account</button>
+      <p class="auth-legal">Private by default. Your email is never shown to other people.</p>
+    </div>
+  </div>
+</div>
+
+
+<script src="landing.js?v=5" defer></script>
+<script type="module" src="dist/core.min.js?v=131"></script>
+</body>
+</html>

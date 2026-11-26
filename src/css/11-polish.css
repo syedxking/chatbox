@@ -1,0 +1,379 @@
+/* =========================================================
+   11-polish.css — visual finish pass
+   Scoped to the profile page, achievements, leaderboard and
+   search rows added this round. Nothing here touches the
+   layout of the chat app itself.
+   ========================================================= */
+
+/* ── profile page: aurora header + glass panels ─────────── */
+
+#profilePage .profile-page-header{
+  position:sticky;
+  background:
+    radial-gradient(120% 160% at 8% 0%, rgba(99,102,241,.55) 0%, transparent 55%),
+    radial-gradient(90% 140% at 92% 10%, rgba(168,85,247,.45) 0%, transparent 60%),
+    linear-gradient(135deg,#0b1120 0%,#1e1b4b 55%,#312e81 100%);
+  background-size:200% 200%,180% 180%,100% 100%;
+  animation:aurora 18s ease-in-out infinite alternate;
+  border-bottom:1px solid rgba(129,140,248,.28);
+}
+#profilePage .profile-page-header::after{
+  content:"";
+  position:absolute;inset:0;
+  background-image:radial-gradient(rgba(255,255,255,.10) 1px, transparent 1px);
+  background-size:22px 22px;
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.55),transparent 78%);
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.55),transparent 78%);
+  pointer-events:none;
+}
+#profilePage .profile-page-header small{
+  color:#c7d2fe;
+  letter-spacing:2.4px;
+}
+#profilePage .profile-page-header h2{
+  font-size:32px;
+  letter-spacing:-.9px;
+  background:linear-gradient(90deg,#fff 25%,#c7d2fe 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+@keyframes aurora{
+  from{background-position:0% 0%,100% 0%,0% 0%}
+  to{background-position:60% 40%,40% 60%,100% 100%}
+}
+
+#profilePage .profile-preview-card{
+  position:relative;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(99,102,241,.10), transparent 62%),
+    linear-gradient(180deg,#fbfcff,#eef2ff);
+}
+#profilePage .profile-avatar-large{
+  box-shadow:0 18px 40px rgba(79,70,229,.35),0 0 0 4px rgba(255,255,255,.9),0 0 0 5px rgba(129,140,248,.35);
+  transition:transform .28s cubic-bezier(.2,.8,.3,1), box-shadow .28s ease;
+}
+#profilePage .profile-avatar-large:hover{
+  transform:translateY(-3px) scale(1.02);
+  box-shadow:0 24px 52px rgba(79,70,229,.42),0 0 0 4px #fff,0 0 0 5px rgba(129,140,248,.5);
+}
+#profilePage .profile-preview-card h3{
+  font-size:20px;
+  letter-spacing:-.4px;
+}
+#profilePage .profile-details-list > div{
+  border-radius:12px;
+  transition:background .18s ease;
+}
+#profilePage .profile-details-list > div:hover{background:rgba(99,102,241,.07)}
+
+/* section heading inside the edit column */
+#profilePage .profile-form-heading h3{
+  background:linear-gradient(90deg,#1e293b,#4f46e5);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  letter-spacing:-.3px;
+}
+#profilePage .profile-edit-form input:focus,
+#profilePage .profile-edit-form textarea:focus{
+  border-color:#6366f1;
+  box-shadow:0 0 0 4px rgba(99,102,241,.14);
+}
+
+/* ── achievements: earned badges glow, locked ones recede ── */
+
+#myBadges .engage-badges-title{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin-top:18px;
+  padding:5px 12px;
+  font-size:9.5px;
+  letter-spacing:1.8px;
+  color:#4338ca;
+  background:rgba(99,102,241,.10);
+  border:1px solid rgba(99,102,241,.20);
+  border-radius:999px;
+  width:fit-content;
+  margin-left:auto;
+  margin-right:auto;
+}
+.engage-badge{
+  transition:transform .16s ease, box-shadow .16s ease, background .16s ease, color .16s ease;
+  cursor:default;
+}
+.engage-badge:hover{
+  transform:translateY(-2px) scale(1.04);
+  box-shadow:0 8px 18px rgba(79,70,229,.20);
+}
+.engage-badge:not(.locked){
+  background:linear-gradient(135deg,#eef2ff,#ede9fe);
+  border-color:#a5b4fc;
+  color:#3730a3;
+  box-shadow:0 3px 10px rgba(99,102,241,.12);
+}
+.engage-badge.locked{
+  border-style:dashed;
+  opacity:.72;
+  filter:grayscale(.4);
+}
+.engage-badge.locked:hover{opacity:1;filter:none}
+.engage-badges.compact .engage-badge{
+  background:linear-gradient(135deg,#eef2ff,#e0e7ff);
+  border-color:#c7d2fe;
+}
+
+/* ── leaderboard: podium feel ───────────────────────────── */
+
+.engage-leaderboard li{
+  border:1px solid transparent;
+  border-left:3px solid #cbd5e1;
+  transition:transform .16s ease, background .16s ease, border-color .16s ease;
+}
+.engage-leaderboard li:hover{
+  transform:translateX(3px);
+  background:#eef2ff;
+  border-color:#c7d2fe;
+  border-left-color:#6366f1;
+}
+.engage-leaderboard li:nth-child(1){
+  background:linear-gradient(90deg,rgba(254,243,199,.75),rgba(255,255,255,0));
+  border-left-color:#f59e0b;
+}
+.engage-leaderboard li:nth-child(2){
+  background:linear-gradient(90deg,rgba(226,232,240,.75),rgba(255,255,255,0));
+  border-left-color:#94a3b8;
+}
+.engage-leaderboard li:nth-child(3){
+  background:linear-gradient(90deg,rgba(254,215,170,.65),rgba(255,255,255,0));
+  border-left-color:#f97316;
+}
+.engage-leaderboard li:nth-child(1) .engage-rank{font-size:14px}
+.engage-leaderboard li:hover .engage-when{color:#4f46e5}
+
+/* ── cards in the updates panel ─────────────────────────── */
+
+.engage-card{
+  transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.engage-card:hover{
+  transform:translateY(-1px);
+  box-shadow:0 12px 28px rgba(15,23,42,.08);
+  border-color:#c7d2fe;
+}
+.engage-card.welcome{
+  position:relative;
+  overflow:hidden;
+}
+.engage-card.welcome::after{
+  content:"";
+  position:absolute;
+  right:-30px;top:-30px;
+  width:110px;height:110px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(99,102,241,.22),transparent 70%);
+  pointer-events:none;
+}
+.engage-cta{
+  transition:transform .16s ease, box-shadow .16s ease;
+}
+.engage-cta:hover{
+  transform:translateY(-2px);
+  box-shadow:0 10px 22px rgba(79,70,229,.30);
+}
+
+/* ── add-friend results: inviting rows ──────────────────── */
+
+.add-friend-result{
+  position:relative;
+  border-radius:16px;
+  transition:transform .16s ease, box-shadow .16s ease, background .16s ease, border-color .16s ease;
+}
+.add-friend-result::after{
+  content:"›";
+  position:absolute;
+  right:14px;
+  top:50%;
+  transform:translateY(-50%);
+  font-size:20px;
+  font-weight:900;
+  color:#c7d2fe;
+  opacity:0;
+  transition:opacity .16s ease, transform .16s ease;
+  pointer-events:none;
+}
+.add-friend-result:hover{
+  transform:translateY(-1px);
+  box-shadow:0 10px 24px rgba(15,23,42,.08);
+}
+.add-friend-result:hover::after{opacity:1;transform:translate(2px,-50%)}
+.add-friend-result:hover .friend-action{box-shadow:0 6px 16px rgba(79,70,229,.22)}
+.add-friend-result .avatar{
+  box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 0 3px rgba(199,210,254,.9);
+}
+.add-friend-result .avatar.has-photo img{transition:transform .3s ease}
+.add-friend-result:hover .avatar.has-photo img{transform:scale(1.06)}
+
+/* ── public profile card ────────────────────────────────── */
+
+.public-profile-cover{
+  position:relative;
+  overflow:hidden;
+}
+.public-profile-cover::after{
+  content:"";
+  position:absolute;
+  inset:-40% -10% auto;
+  height:140%;
+  background:radial-gradient(closest-side,rgba(255,255,255,.35),transparent);
+  animation:sheen 9s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes sheen{
+  0%,100%{transform:translateX(-35%)}
+  50%{transform:translateX(35%)}
+}
+.public-profile-actions{gap:10px}
+#ppAddFriendBtn{
+  background:linear-gradient(135deg,#2563eb,#7c3aed);
+  color:#fff;
+  border:0;
+  border-radius:13px;
+  padding:11px 16px;
+  font-weight:850;
+  cursor:pointer;
+  box-shadow:0 10px 22px rgba(79,70,229,.25);
+  transition:transform .16s ease, box-shadow .16s ease, opacity .16s ease;
+}
+#ppAddFriendBtn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 14px 28px rgba(79,70,229,.32)}
+#ppAddFriendBtn:disabled{opacity:.6;cursor:default;box-shadow:none}
+
+/* ── dark mode ──────────────────────────────────────────── */
+
+html[data-theme="dark"] #profilePage .profile-preview-card{
+  background:radial-gradient(120% 90% at 50% 0%, rgba(99,102,241,.16), transparent 62%), #0f172a;
+}
+html[data-theme="dark"] #profilePage .profile-form-heading h3{
+  background:linear-gradient(90deg,#e2e8f0,#a5b4fc);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+html[data-theme="dark"] #profilePage .profile-details-list > div:hover{background:rgba(129,140,248,.10)}
+html[data-theme="dark"] .engage-leaderboard li:hover{background:#1e1b4b}
+html[data-theme="dark"] .engage-leaderboard li:nth-child(1){background:linear-gradient(90deg,rgba(120,53,15,.55),transparent)}
+html[data-theme="dark"] .engage-leaderboard li:nth-child(2){background:linear-gradient(90deg,rgba(51,65,85,.55),transparent)}
+html[data-theme="dark"] .engage-leaderboard li:nth-child(3){background:linear-gradient(90deg,rgba(124,45,18,.5),transparent)}
+html[data-theme="dark"] .engage-card:hover{box-shadow:0 12px 28px rgba(0,0,0,.45);border-color:#3730a3}
+html[data-theme="dark"] .engage-card.welcome{background:linear-gradient(135deg,#1e1b4b,#0f172a)}
+html[data-theme="dark"] .add-friend-result:hover{box-shadow:0 10px 24px rgba(0,0,0,.45)}
+html[data-theme="dark"] .add-friend-result .avatar{box-shadow:0 0 0 2px #0f172a,0 0 0 3px #3730a3}
+
+/* ── respect reduced motion ─────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce){
+  #profilePage .profile-page-header,
+  .public-profile-cover::after{animation:none}
+  .engage-badge:hover,
+  .engage-card:hover,
+  .add-friend-result:hover,
+  .engage-leaderboard li:hover,
+  #profilePage .profile-avatar-large:hover,
+  .engage-cta:hover,
+  #ppAddFriendBtn:hover:not(:disabled){transform:none}
+}
+
+/* =========================================================
+   ChatBox 1.1 — premium layer
+   ---------------------------------------------------------
+   Palette + depth + micro-motion only. Everything here is
+   transform/opacity/box-shadow, so a polling re-render never
+   restarts an animation (only :hover/:focus state does), and
+   the whole block is disabled for prefers-reduced-motion.
+   ========================================================= */
+
+:root{
+  --cb-accent:#7c6cff;
+  --cb-accent-soft:rgba(124,108,255,.45);
+  --cb-cyan:#4ad8ff;
+  --cb-pink:#ff7ac6;
+  --cb-ease:cubic-bezier(.22,.68,0,1);
+  --cb-depth:0 24px 60px -38px rgba(6,4,24,.95), inset 0 1px 0 rgba(255,255,255,.05);
+  --cb-ring:0 0 0 1px rgba(124,108,255,.45), 0 10px 26px -18px rgba(124,108,255,.95);
+}
+
+::selection{background:rgba(124,108,255,.38);color:#fff}
+
+/* depth for the floating surfaces, without touching their layout */
+.chat-panel,.user-panel,.updates-panel,.theme-panel,.profile-panel{
+  box-shadow:var(--cb-depth);
+}
+
+/* every control answers to the pointer */
+button,.btn,[role="button"]{
+  transition:transform .16s var(--cb-ease),box-shadow .2s var(--cb-ease),filter .2s var(--cb-ease);
+}
+button:active,.btn:active,[role="button"]:active{transform:scale(.975)}
+button:hover,.btn:hover{filter:brightness(1.06)}
+
+/* focus is visible, not a default ring */
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{
+  outline:none;
+  box-shadow:var(--cb-ring);
+}
+
+/* nav rail: lift + glow, the small tell that makes it feel finished */
+.nav-icon{
+  transition:transform .18s var(--cb-ease),box-shadow .18s var(--cb-ease),background .18s var(--cb-ease);
+}
+.nav-icon:hover{transform:translateY(-1px) scale(1.06)}
+.nav-icon.active,.nav-icon:focus-visible{box-shadow:var(--cb-ring)}
+
+/* avatars catch the light on hover */
+.avatar,.user-avatar{transition:transform .2s var(--cb-ease),box-shadow .2s var(--cb-ease)}
+.avatar:hover,.user-avatar:hover{transform:scale(1.05);box-shadow:0 8px 20px -12px var(--cb-accent-soft)}
+
+/* the typing label breathes next to its text */
+#typingIndicator::after{
+  content:"";
+  display:inline-block;
+  width:.34em;height:.34em;
+  margin-left:.4em;
+  border-radius:50%;
+  background:var(--cb-cyan);
+  box-shadow:0 0 10px var(--cb-cyan);
+  animation:cbTypingPulse 1.15s infinite ease-in-out;
+}
+@keyframes cbTypingPulse{
+  0%,100%{opacity:.25;transform:translateY(0)}
+  50%{opacity:1;transform:translateY(-2px)}
+}
+
+/* thin, themed scrollbars instead of the OS chrome */
+*{scrollbar-width:thin;scrollbar-color:rgba(124,108,255,.45) transparent}
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-thumb{
+  background:linear-gradient(180deg,var(--cb-accent),#4b3fbf);
+  border-radius:99px;
+  border:2px solid transparent;
+  background-clip:content-box;
+}
+*::-webkit-scrollbar-track{background:transparent}
+
+/* a single sheen sweep on the send button keeps the composer feeling alive */
+#chatForm button[type="submit"]{position:relative;overflow:hidden}
+#chatForm button[type="submit"]::after{
+  content:"";
+  position:absolute;inset:0;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);
+  transform:translateX(-120%);
+  transition:transform .55s var(--cb-ease);
+}
+#chatForm button[type="submit"]:hover::after{transform:translateX(120%)}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation:none!important;
+    transition:none!important;
+  }
+}

@@ -1,0 +1,779 @@
+
+.up-section p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #e2e8f0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.up-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.up-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.up-row strong {
+  display: block;
+  font-size: 14px;
+}
+
+.up-row small {
+  color: rgba(203, 213, 225, 0.75);
+  font-size: 12px;
+}
+
+.up-switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 26px;
+  flex: 0 0 auto;
+}
+
+.up-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.up-switch span {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background 0.2s ease;
+  cursor: pointer;
+}
+
+.up-switch span::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.up-switch input:checked + span {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+}
+
+.up-switch input:checked + span::before {
+  transform: translateX(20px);
+}
+
+.up-block-btn,
+.up-report-btn {
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 14px;
+  padding: 13px 16px;
+  background: rgba(127, 29, 29, 0.24);
+  color: #fca5a5;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.up-report-btn {
+  border-color: rgba(251, 146, 60, 0.35);
+  background: rgba(124, 45, 18, 0.22);
+  color: #fdba74;
+}
+
+.up-block-btn:hover,
+.up-report-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(127, 29, 29, 0.4);
+}
+
+.up-report-btn:hover {
+  background: rgba(124, 45, 18, 0.38);
+}
+
+.up-block-btn:disabled,
+.up-report-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.up-unblock-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #fca5a5;
+  text-align: center;
+}
+
+.user-panel .avatar {
+  border-radius: 28px;
+}
+
+@media (max-width: 520px) {
+  .user-panel-card {
+    width: 100vw;
+    border-left: 0;
+  }
+}
+
+/* =========================================================
+   SECURITY WARNING TOAST (anti-devtools)
+   ========================================================= */
+
+.security-warning-toast {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translate(-50%, -140%);
+  z-index: 3000;
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  width: min(420px, calc(100vw - 32px));
+  padding: 15px 17px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 17px;
+  background: rgba(19, 8, 8, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #fee2e2;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.security-warning-toast.show {
+  transform: translate(-50%, 0);
+}
+
+.security-warning-toast .swt-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 13px;
+  background: rgba(239, 68, 68, 0.16);
+  font-size: 19px;
+}
+
+.security-warning-toast strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+
+.security-warning-toast p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(254, 226, 226, 0.85);
+}
+
+/* Admin security table polish */
+.report-pill.closed { opacity: 0.75; }
+
+@media (prefers-reduced-motion: reduce) {
+  .user-panel-card,
+  .user-panel-backdrop,
+  .security-warning-toast {
+    transition: none;
+  }
+}
+
+/* =========================================================
+   SECURE CREDIT RIBBON (login page)
+   ========================================================= */
+
+.secure-credit {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(340px, calc(100vw - 32px));
+  padding: 11px 16px 11px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: rgba(10, 14, 26, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #e2e8f0;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateX(-60%);
+  animation: secureCreditIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
+}
+
+@keyframes secureCreditIn {
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.secure-credit-shield {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(99, 102, 241, 0.28));
+  font-size: 18px;
+}
+
+.secure-credit-text {
+  display: grid;
+  gap: 2px;
+}
+
+.secure-credit-text strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.secure-credit-text small {
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.72);
+}
+
+@media (max-width: 560px) {
+  .secure-credit {
+    left: 12px;
+    right: auto;
+    max-width: calc(100vw - 24px);
+    padding: 9px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .secure-credit {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Add-friend card: display name on top, @username below */
+.add-friend-result-info .af-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.add-friend-result-info .af-username {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted, #667781);
+}
+
+.add-friend-result-info .af-state {
+  display: block;
+  font-size: 11px;
+  color: var(--muted, #667781);
+}
+
+/* ═══════════ v11: header icon buttons, roles, username gate ═══════════ */
+
+/* Chat header right-corner actions (report + 3-dots) */
+.chat-header-actions{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;z-index:3}
+.chat-icon-btn{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(148,163,184,.35);border-radius:12px;background:rgba(255,255,255,.55);color:#475569;cursor:pointer;transition:.18s ease}
+.chat-icon-btn:hover{background:#eef2ff;border-color:#818cf8;color:#4f46e5;transform:translateY(-1px);box-shadow:0 6px 16px rgba(79,70,229,.16)}
+.chat-icon-btn:active{transform:translateY(0) scale(.96)}
+html[data-theme="dark"] .chat-icon-btn{background:rgba(31,41,55,.7);border-color:#374151;color:#cbd5e1}
+html[data-theme="dark"] .chat-icon-btn:hover{background:#1e293b;border-color:#6366f1;color:#a5b4fc}
+
+/* Role badges — ADMIN golden, OWNER golden + specialized serif font */
+.role-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:9.5px;font-weight:900;letter-spacing:1.4px;line-height:1.5;vertical-align:middle;white-space:nowrap}
+.role-badge.admin{background:linear-gradient(135deg,#fef3c7,#fde68a);color:#92400e;border:1px solid #f59e0b;box-shadow:0 2px 8px rgba(245,158,11,.25)}
+.role-badge.owner{background:linear-gradient(135deg,#78350f,#b45309,#d97706);color:#fef3c7;border:1px solid #fbbf24;box-shadow:0 2px 10px rgba(251,191,36,.4);font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:10.5px;letter-spacing:2.2px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.role-badge.header-role{margin-left:8px;transform:translateY(-1px)}
+.up-username{display:block}
+#userPanel .role-badge{margin-top:8px}
+.public-profile-title .role-badge{align-self:center}
+
+/* Sidebar username line keeps badge inline */
+.user-username-line{display:flex;align-items:center;gap:6px}
+.af-state{display:flex;align-items:center;gap:6px}
+
+/* Own-profile account details list */
+.profile-details-list{margin:14px 0 0;padding:0;display:grid;gap:8px;text-align:left}
+.profile-details-list div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:11px;background:rgba(255,255,255,.72)}
+.profile-details-list dt{color:#64748b;font-size:11px;font-weight:700}
+.profile-details-list dd{margin:0;color:#0f172a;font-size:11.5px;font-weight:800;text-align:right;word-break:break-word}
+
+/* ============================================================
+   PROFILE ONBOARDING — Google accounts finish their identity here.
+   Ink panel + acid lime, two columns: live preview, then the form.
+   ============================================================ */
+.username-modal{position:fixed;inset:0;z-index:1300;display:grid;place-items:center;padding:16px;overflow:auto}
+.username-modal.hidden{display:none!important}
+.username-modal-backdrop{position:absolute;inset:0;background:radial-gradient(620px 420px at 18% 8%,rgba(198,255,79,.12),transparent 66%),radial-gradient(560px 380px at 92% 92%,rgba(99,102,241,.2),transparent 70%),rgba(3,6,15,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.username-modal-card{position:relative;z-index:1;width:min(880px,100%);height:min(700px,calc(100vh - 44px));display:grid;grid-template-columns:296px minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;border:1px solid rgba(198,255,79,.16);border-radius:30px;background:#080e1c;color:#e8eefc;box-shadow:0 50px 130px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.03) inset;animation:onboardIn .32s cubic-bezier(.22,.8,.2,1)}
+.onboard-preview{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:32px 24px;text-align:center;border-right:1px solid rgba(198,255,79,.12);background:radial-gradient(320px 260px at 50% 12%,rgba(198,255,79,.18),transparent 70%),linear-gradient(180deg,#0b1426,#0a1020 70%)}
+.onboard-preview::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:26px 26px;-webkit-mask:radial-gradient(circle at 50% 40%,#000 20%,transparent 78%);mask:radial-gradient(circle at 50% 40%,#000 20%,transparent 78%);pointer-events:none}
+.onboard-brand{position:relative;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-bottom:auto;font-size:13px;font-weight:850;letter-spacing:-.2px;color:#dbe6f6}
+.onboard-brand img{width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(198,255,79,.45))}
+.onboard-brand b{color:#c6ff4f}
+.onboard-avatar{position:relative;margin-top:18px;width:96px;height:96px;border-radius:32px;display:grid;place-items:center;font-size:36px;font-weight:900;color:#0a1020;background:linear-gradient(140deg,#e4ff9a,#c6ff4f 48%,#8ee83f);box-shadow:0 22px 44px rgba(142,232,63,.28),0 0 0 6px rgba(198,255,79,.08)}
+.onboard-preview-name{position:relative;max-width:100%;font-size:17px;font-weight:850;letter-spacing:-.4px;color:#f4f8ff;word-break:break-word}
+.onboard-preview-handle{position:relative;font-size:12.5px;font-weight:750;color:#8fa3c0;letter-spacing:.02em}
+.onboard-preview-chip{position:relative;display:inline-flex;align-items:center;gap:7px;margin-top:4px;padding:5px 10px;border-radius:999px;border:1px solid rgba(198,255,79,.26);background:rgba(198,255,79,.08);color:#d9ff9c;font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase}
+.onboard-preview-chip i{width:6px;height:6px;border-radius:50%;background:#c6ff4f;box-shadow:0 0 0 3px rgba(198,255,79,.16);animation:onboardPulse 2s ease-in-out infinite}
+.onboard-preview>p{position:relative;margin:auto 0 0;padding-top:24px;color:#71829d;font-size:11.5px;line-height:1.55}
+.onboard-form{position:relative;display:flex;flex-direction:column;gap:5px;min-height:0;padding:22px 32px 18px;overflow-y:auto;scrollbar-width:thin}
+.username-eyebrow{font-size:10px;letter-spacing:.22em;font-weight:900;color:#c6ff4f}
+.username-modal .onboard-form h2{margin:5px 0 0;font-size:27px;letter-spacing:-.9px;color:#f6f9ff;line-height:1.1}
+.onboard-lede{margin:6px 0 8px;color:#8b9bb5;font-size:12.5px;line-height:1.6}
+.onboard-field{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.onboard-field>span{font-size:10.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:#8fa3c0}
+.onboard-field input{width:100%;border:1px solid #22314d;border-radius:13px;background:#0e1729;color:#f2f7ff;padding:12px 14px;font:inherit;font-size:14px;font-weight:650;outline:none;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.onboard-field input::placeholder{color:#526381;font-weight:550}
+.onboard-field input:focus{border-color:rgba(198,255,79,.68);background:#101b30;box-shadow:0 0 0 4px rgba(198,255,79,.1)}
+.username-input-wrap{display:flex;align-items:center;border:1px solid #22314d;border-radius:13px;background:#0e1729;overflow:hidden;transition:border-color .18s ease,box-shadow .18s ease}
+.username-input-wrap:focus-within{border-color:rgba(198,255,79,.68);box-shadow:0 0 0 4px rgba(198,255,79,.1)}
+.username-at{padding:0 2px 0 14px;color:#c6ff4f;font-weight:900;font-size:15px;line-height:1}
+.username-input-wrap input{border:0;border-radius:0;background:transparent;padding:12px 14px 12px 3px;box-shadow:none!important}
+.username-input-wrap input:focus{background:transparent;box-shadow:none}
+.onboard-pw{display:flex;align-items:center;border:1px solid #22314d;border-radius:13px;background:#0e1729;overflow:hidden;transition:border-color .18s ease,box-shadow .18s ease}
+.onboard-pw:focus-within{border-color:rgba(198,255,79,.68);box-shadow:0 0 0 4px rgba(198,255,79,.1)}
+.onboard-pw input{flex:1;min-width:0;border:0;border-radius:0;background:transparent;box-shadow:none!important}
+.onboard-pw input:focus{background:transparent;box-shadow:none}
+.onboard-eye{flex:0 0 auto;margin-right:8px;padding:6px 9px;border:1px solid #2a3a58;border-radius:9px;background:#131f36;color:#9fb0c9;font:inherit;font-size:10px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:.18s}
+.onboard-eye:hover{border-color:rgba(198,255,79,.45);color:#d9ff9c}
+.onboard-strength{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:9px 0 0}
+.onboard-strength i{height:4px;border-radius:99px;background:#1b2842;transition:background .2s ease}
+.onboard-strength[data-score="1"] i:nth-child(-n+1){background:#f87171}
+.onboard-strength[data-score="2"] i:nth-child(-n+2){background:#fbbf24}
+.onboard-strength[data-score="3"] i:nth-child(-n+3){background:#c6ff4f}
+.onboard-strength[data-score="4"] i{background:#7dffb2}
+.username-hint{display:block;margin-top:4px;min-height:15px;color:#71829d;font-size:11px;line-height:1.4}
+.username-hint.ok{color:#b7f57a}
+.username-hint.bad{color:#fca5a5}
+.onboard-password-block{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:6px}
+.onboard-password-block.hidden{display:none}
+.onboard-pw-col{display:flex;flex-direction:column;min-width:0}
+.onboard-pw-col .onboard-field{margin-top:0}
+.onboard-pw-col .onboard-strength{margin-top:7px}
+.username-claim-btn{width:100%;margin-top:12px;border:0;border-radius:14px;padding:14px 16px;background:linear-gradient(135deg,#dfff8c,#c6ff4f 55%,#a7f03a);color:#0a1020;font:inherit;font-size:14px;font-weight:900;letter-spacing:.01em;cursor:pointer;box-shadow:0 16px 32px rgba(166,240,58,.2),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .18s ease,box-shadow .2s ease,filter .18s ease}
+.username-claim-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 22px 42px rgba(166,240,58,.3)}
+.username-claim-btn:disabled{filter:grayscale(.35);opacity:.48;cursor:not-allowed}
+.onboard-footnote{margin:8px 0 0;color:#5d6d87;font-size:10.5px;line-height:1.5;text-align:center}
+.onboard-switch{margin:6px auto 0;border:0;background:transparent;color:#7d8ca8;font:inherit;font-size:10.5px;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.onboard-switch:hover{color:#fca5a5}
+@keyframes onboardIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes onboardPulse{0%,100%{opacity:.65;transform:scale(.9)}50%{opacity:1;transform:scale(1.08)}}
+@media (max-width:780px){
+  .username-modal{padding:10px}
+  .username-modal-card{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:auto;max-height:calc(100vh - 20px);border-radius:24px}
+  .onboard-preview{flex-direction:row;justify-content:flex-start;gap:12px;padding:16px 18px;border-right:0;border-bottom:1px solid rgba(198,255,79,.12);text-align:left}
+  .onboard-brand{display:none}
+  .onboard-avatar{width:52px;height:52px;margin:0;border-radius:17px;font-size:20px;box-shadow:0 10px 22px rgba(142,232,63,.24)}
+  .onboard-preview-name{font-size:14px}
+  .onboard-preview-handle{font-size:11px}
+  .onboard-preview-chip{margin:0 0 0 auto;font-size:9px}
+  .onboard-preview>p{display:none}
+  .onboard-form{padding:16px 18px 14px;max-height:calc(100vh - 130px)}
+  .username-modal .onboard-form h2{font-size:24px}
+  .onboard-password-block{grid-template-columns:1fr}
+  .onboard-pw-col+.onboard-pw-col{margin-top:2px}
+}
+@media (prefers-reduced-motion:reduce){
+  .username-modal-card,.onboard-preview-chip i{animation:none!important}
+}
+
+/* Compact chat-screen variant: keep the card inside short viewports. */
+@media (max-height:720px) and (min-width:781px){
+  .username-modal-card{grid-template-columns:260px minmax(0,1fr)}
+  .onboard-preview{padding:24px 20px}
+  .onboard-form{padding:24px 30px 22px}
+  .onboard-avatar{width:76px;height:76px;border-radius:26px;font-size:28px}
+  .onboard-field{margin-top:8px}
+}
+
+@media (max-width:640px){
+  .chat-header-actions{right:8px}
+  .chat-icon-btn{width:34px;height:34px}
+}
+
+/* ═══ v11 perf: cheap rendering for long lists ═══ */
+.user-list, #userList { content-visibility: auto; contain-intrinsic-size: auto 640px; }
+.add-friend-results { content-visibility: auto; contain-intrinsic-size: auto 480px; }
+.messages { content-visibility: auto; contain-intrinsic-size: auto 800px; }
+.user { contain: layout style; }
+.add-friend-result { contain: layout style; }
+.message { contain: layout style; }
+.chat-icon-btn, .role-badge, .unread-badge { will-change: transform; }
+
+/* Delete-account password confirmation row */
+.profile-delete-password-row{display:grid;gap:6px;margin-top:10px}
+.profile-delete-password-row input{border:1px solid #fecaca;border-radius:12px;background:#fff5f5;color:#0f172a;padding:12px 14px;font:inherit;font-weight:600;outline:none;transition:.18s}
+.profile-delete-password-row input:focus{border-color:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.12)}
+.profile-delete-password-row small{color:#b45309;font-size:11px}
+
+/* ═══ v15: speed + mobile friendliness ═══ */
+
+/* Cheap GPU: drop backdrop blur and heavy animation on phones — the #1 cause
+   of jank on mid-range Android. Desktop keeps its glass look. */
+@media (max-width: 820px), (pointer: coarse) {
+  .aurora .orb { animation: none !important; }
+  .aurora .orb { filter: blur(50px); }
+  .username-modal-backdrop,
+  .verification-backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .user-panel,
+  .public-profile-modal { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+
+/* iOS Safari zooms into any input whose font-size < 16px. */
+@media (max-width: 820px) {
+  #authForm input,
+  .username-modal-card input,
+  .profile-delete-password-row input,
+  .message-form input,
+  .search-wrap input,
+  .add-friend-search input { font-size: 16px !important; }
+}
+
+/* Mobile: full-bleed chat, comfortable hit targets, no horizontal scroll. */
+@media (max-width: 640px) {
+  html, body { overflow-x: hidden; }
+  .app-shell { padding: 0; }
+  .sidebar { border-radius: 0; }
+  .chat-header { padding: 10px 12px; }
+  .chat-header-actions { position: absolute !important; right: 10px; left: auto; top: 50%; transform: translateY(-50%); }
+  .user-panel { width: min(100vw, 360px); }
+  .message-form input { padding: 12px 14px; }
+  .messages { padding: 14px 10px; }
+  button, .user, .tab, .nav-item { touch-action: manipulation; }
+}
+
+/* Disable non-essential animations for low-power devices or when the user
+   asks for reduced motion (already partially handled elsewhere). */
+@media (prefers-reduced-motion: reduce) {
+  .username-modal-card { animation: none !important; }
+  .user-panel { transition: none !important; }
+}
+
+/* Toast stacking on small screens: keep the error visible above the keyboard. */
+@media (max-width: 640px) {
+  .app-toast { left: 12px; right: 12px; bottom: 84px; }
+}
+
+/* ═══ v16: profile photos everywhere ═══ */
+.avatar { position: relative; overflow: hidden; }
+.avatar.has-photo { background: #6366f1; }
+.avatar.has-photo img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; z-index: 1; border-radius: inherit;
+}
+.avatar .avatar-fallback {
+  position: absolute; inset: 0; display: grid; place-items: center; z-index: 0;
+}
+.avatar.has-photo .avatar-fallback { opacity: 0; transition: opacity .2s; }
+.avatar.has-photo:hover .avatar-fallback { opacity: .25; }
+
+.profile-avatar-wrap { position: relative; display: inline-block; }
+.profile-photo-btn {
+  position: absolute; right: -6px; bottom: -6px; width: 38px; height: 38px;
+  border-radius: 50%; border: 2px solid #fff; background: linear-gradient(135deg,#6366f1,#8b5cf6);
+  color: #fff; font-size: 16px; cursor: pointer; display: grid; place-items: center;
+  box-shadow: 0 6px 16px rgba(79,70,229,.35); transition: transform .15s ease; z-index: 2;
+}
+.profile-photo-btn:hover { transform: scale(1.08); }
+.profile-photo-btn:disabled { opacity: .6; cursor: wait; }
+.profile-avatar-large.has-photo { color: transparent; }
+.profile-remove-photo {
+  margin-top: 10px; border: 0; background: transparent; color: #dc2626;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.profile-remove-photo:hover { text-decoration: underline; }
+.visually-hidden-input {
+  position: absolute; width: 1px; height: 1px; opacity: 0;
+  overflow: hidden; clip: rect(0 0 0 0); pointer-events: none;
+}
+
+/* ============================================================
+   WHATSAPP-STYLE MESSAGE ACTIONS v17
+   😊 react · ↩ reply · ⋮ delete — hover icons on every bubble,
+   quick-reaction bar, reply quoting, compact reaction chip.
+   ============================================================ */
+
+/* The old always-rendered reaction picker row is gone from markup;
+   these hover actions replace it. */
+.message-actions {
+  position: absolute;
+  top: -14px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--header, #fff);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, .16);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px) scale(.92);
+  transition: opacity .16s ease, transform .16s ease, pointer-events 0s .16s;
+  z-index: 3;
+}
+
+.message.received .message-actions { right: -8px; }
+.message.sent .message-actions { left: -8px; }
+
+.message:hover .message-actions,
+.message:focus-within .message-actions {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.msg-act {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #54656f;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .15s ease, transform .15s ease;
+}
+
+.msg-act:hover {
+  background: rgba(0, 168, 132, .12);
+  transform: scale(1.12);
+}
+
+.msg-act.del-act:hover {
+  background: rgba(220, 38, 38, .12);
+  color: #dc2626;
+}
+
+.msg-act svg { pointer-events: none; }
+
+/* Quick-reaction bar (❤ 😂 😮 😢 😠 👍) anchored above the bubble */
+.reaction-quickbar {
+  position: absolute;
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: var(--header, #fff);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .22);
+  animation: quickbar-pop .16s ease;
+  z-index: 6;
+}
+
+.reaction-quickbar button {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform .14s ease, background .14s ease;
+}
+
+.reaction-quickbar button:hover {
+  background: rgba(0, 168, 132, .14);
+  transform: scale(1.25);
+}
+
+.reaction-quickbar .quickbar-more {
+  color: #64748b;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+@keyframes quickbar-pop {
+  from { opacity: 0; transform: translateY(6px) scale(.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Compact reaction chip on the bubble (tap to change/remove) */
+.reaction-summary {
+  position: absolute;
+  bottom: -12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border: 2px solid var(--header, #fff);
+  border-radius: 999px;
+  background: var(--header, #fff);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .18);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: transform .14s ease;
+}
+
+.message.received .reaction-summary { left: 6px; }
+.message.sent .reaction-summary { right: 6px; }
+.reaction-summary:hover { transform: scale(1.08); }
+.reaction-count {
+  font-size: 10px;
+  font-weight: 800;
+  color: #54656f;
+}
+
+/* Reply quote inside a bubble */
+.reply-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 0 6px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--green, #00a884);
+  border-radius: 6px;
+  background: rgba(0, 168, 132, .1);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.reply-quote-name {
+  color: var(--green-dark, #007f6d);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.reply-quote-text {
+  color: var(--muted, #667781);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.reply-quote:hover { background: rgba(0, 168, 132, .16); }
+
+/* Reply bar above the composer */
+.reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 15px -6px;
+  padding: 8px 12px;
+  border-radius: 10px 10px 0 0;
+  background: rgba(0, 168, 132, .1);
+  animation: quickbar-pop .18s ease;
+}
+
+.reply-bar-line {
+  width: 3px;
+  align-self: stretch;
+  border-radius: 2px;
+  background: var(--green, #00a884);
+}
+
+.reply-bar-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.reply-bar-body strong {
+  color: var(--green-dark, #007f6d);
+  font-size: 12px;
+}
+
+.reply-bar-body span {
+  color: var(--muted, #667781);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+#replyCancelBtn {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #64748b;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+#replyCancelBtn:hover { background: rgba(100, 116, 139, .14); }
+
+/* Composer: emoji tool left, roomy input, round send — no voice/sticker/gallery */
+.message-form .emoji-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.message-form .tool-btn {
+  display: grid;
+  place-items: center;
+  color: #54656f;
+}
+
+.message-form .tool-btn svg { display: block; }
+
+.message-form input {
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .message-actions { top: -16px; }
+  .reaction-quickbar button { width: 38px; height: 38px; font-size: 22px; }
+}
+
+
+/* =========================================================
+   v18 — FastGPT + mobile-first overhaul + UX polish
+   (modules: js/firebase.js, copy1.js, js/ux.js)
+   ========================================================= */
+
+/* ── FastGPT floating button: MOBILE-ONLY ─────────────────
+   Hidden on desktop by default; the media query below reveals
+   it in the thumb zone on phones only. */
+.fastgpt-fab {
+  display: none;
+  position: fixed;
+  right: 16px;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  z-index: 70;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  color: #fff;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 26px rgba(79, 70, 229, .45);
+  cursor: pointer;
+}

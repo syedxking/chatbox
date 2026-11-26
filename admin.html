@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en" data-build="131">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070c16">
+<title>ChatBox 1.1 — Control Center</title>
+<link rel="icon" type="image/svg+xml" href="assets/dragon.svg">
+<link rel="stylesheet" href="dist/admin.min.css?v=131">
+  <script src="js/stack-config.js?v=131"></script>
+  <script src="js/flags.js?v=131"></script>
+  <script src="js/auth-clerk.js?v=131" defer></script>
+  <script src="js/observability.js" defer></script>
+</head>
+<body>
+<div id="loading" class="gate"><div class="loader"></div><p>Checking admin access…</p></div>
+<div id="denied" class="gate hidden"><div class="gate-icon">⌁</div><h2>Admin access required</h2><p>This account is not authorized to open the dashboard.</p><button id="backBtn">Back to chat</button></div>
+
+<div id="adminApp" class="admin-app hidden">
+  <aside class="admin-sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><img src="assets/dragon.svg" alt="ChatBox dragon logo"></div>
+      <div><b>ChatBox</b><span>Control Center</span></div>
+    </div>
+
+    <nav aria-label="Admin sections">
+      <button class="side-link active" data-view="overview" type="button">
+        <span aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/></svg></span>
+        Overview
+      </button>
+      <button class="side-link" data-view="chatter" type="button">
+        <span aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H9.5L4 20.5Z"/><path d="M9 10h6M9 13h4"/></svg></span>
+        Chatter
+      </button>
+      <button class="side-link" data-view="users" type="button">
+        <span aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.6"/><path d="M3.2 20c.7-3.7 2.9-5.6 5.8-5.6s5.1 1.9 5.8 5.6M16 5.2a3.4 3.4 0 0 1 0 6.6M17.4 14.8c2 .5 3.2 2.2 3.6 5.2"/></svg></span>
+        Users
+      </button>
+      <button class="side-link" data-view="announcements" type="button">
+        <span aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 10 14-5v14L4 14Z"/><path d="M4 10v4a2 2 0 0 0 2 2h1l1 4h3"/></svg></span>
+        Announcements
+      </button>
+      <button class="side-link" data-view="reports" type="button">
+        <span aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18M5 4h11l-1.5 3.5L16 11H5"/></svg></span>
+        Reports
+      </button>
+      <button class="side-link" data-view="security" type="button">
+        <span aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v5c0 5.2-3.2 8.5-8 10-4.8-1.5-8-4.8-8-10V6l8-3Z"/><path d="m8.6 12 2.2 2.2 4.6-4.8"/></svg></span>
+        Security
+      </button>
+      <button class="side-link" data-view="monitor" type="button">
+        <span aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17V9M9 17V5M14 17v-6M19 17v-9"/><path d="M3 21h18"/></svg></span>
+        Monitor
+      </button>
+      <button class="side-link" data-view="operations" type="button">
+        <span aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M18.4 5.6l-1.9 1.9M7.5 16.5l-1.9 1.9"/></svg></span>
+        Operations
+      </button>
+    </nav>
+
+    <div class="side-bottom">
+      <div class="admin-mini">
+        <div id="adminAvatar" aria-hidden="true">A</div>
+        <div><b id="adminName">Admin</b><small id="adminEmail"></small></div>
+      </div>
+      <button id="chatBtn" class="outline-btn" type="button">← Back to chat</button>
+      <button id="logoutBtn" class="logout" type="button">↪ Sign out</button>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+    <div id="adminBanner" class="admin-impersonation-banner" role="status">
+      <strong>You are signed in as admin</strong>
+      <span id="adminBannerEmail"></span>
+      <span>— moderation actions apply as this account.</span>
+    </div>
+
+    <header class="topbar">
+      <div>
+        <span class="eyebrow">ADMINISTRATOR</span>
+        <h1 id="pageTitle">Overview</h1>
+      </div>
+      <div class="top-actions"><span class="live"><i></i> Supabase connected</span></div>
+    </header>
+
+    <section id="overviewView" class="view">
+      <div class="hero">
+        <img class="hero-dragon" src="assets/dragon.svg" alt="" loading="lazy" decoding="async">
+        <div class="hero-copy">
+          <span class="eyebrow">CONTROL CENTER</span>
+          <h2>Everything under control.</h2>
+          <p>Manage your community, publish official updates and monitor activity from one place.</p>
+        </div>
+        <div class="hero-orb" aria-hidden="true">✦</div>
+      </div>
+
+      <div class="stats">
+        <article class="stat"><span>Total users</span><strong id="totalUsers">—</strong><small>Registered accounts</small></article>
+        <article class="stat"><span>Online now</span><strong id="onlineUsers">—</strong><small>Realtime presence</small></article>
+        <article class="stat"><span>Active 24h</span><strong id="online24h">—</strong><small>Seen in last day</small></article>
+        <article class="stat"><span>Verified</span><strong id="verifiedUsers">—</strong><small>Email verified</small></article>
+        <article class="stat"><span>Unverified</span><strong id="unverifiedUsers">—</strong><small>Verification pending</small></article>
+        <article class="stat"><span>Banned</span><strong id="bannedUsers">—</strong><small>Permanently removed</small></article>
+        <article class="stat"><span>New (7 days)</span><strong id="newUsers7d">—</strong><small>Recent signups</small></article>
+        <article class="stat"><span>Announcements</span><strong id="totalAnnouncements">—</strong><small>Published updates</small></article>
+        <article class="stat"><span>Open reports</span><strong id="openReports">—</strong><small>Needs review</small></article>
+      </div>
+
+      <div class="grid-2">
+        <article class="panel">
+          <div class="panel-head"><div><span class="eyebrow">QUICK ACTION</span><h3>Publish an update</h3></div><span class="panel-icon">✦</span></div>
+          <p>Send an official announcement that appears in the Updates area for signed-in users.</p>
+          <button class="primary" data-go="announcements" type="button">Create announcement</button>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><div><span class="eyebrow">SECURITY</span><h3>Admin-only publishing</h3></div><span class="panel-icon">✓</span></div>
+          <p>Announcements can only be created, edited or deleted by the configured admin account. The client UI is not the security boundary.</p>
+          <div class="secure">Protected by database row-level security</div>
+        </article>
+      </div>
+    </section>
+
+    <section id="usersView" class="view hidden">
+      <div class="section-head">
+        <div><span class="eyebrow">COMMUNITY</span><h2>Users</h2><p>Live list of registered profiles.</p></div>
+        <input id="userSearch" class="search" placeholder="Search name, @username or email…" autocomplete="off">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>User</th><th>Email</th><th>Verification</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+          <tbody id="usersTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="reportsView" class="view hidden">
+      <div class="section-head">
+        <div><span class="eyebrow">SAFETY</span><h2>User reports</h2><p>Review reports and take moderation action.</p></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Reported user</th><th>Status</th><th>Reason</th><th>Reported</th><th>Action</th></tr></thead>
+          <tbody id="reportsTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="securityView" class="view hidden">
+      <div class="section-head">
+        <div><span class="eyebrow">MONITORING</span><h2>Security log</h2><p>Live feed of blocked devtools / right-click attempts.</p></div>
+        <button id="securityRefreshBtn" class="outline-btn" type="button">↻ Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Event</th><th>User</th><th>Detail</th><th>Page</th><th>When</th><th>Action</th></tr></thead>
+          <tbody id="securityTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="monitorView" class="view hidden">
+      <div class="section-head">
+        <div><span class="eyebrow">SENTINEL</span><h2>Site monitor</h2><p>Checks the whole site, fixes safe issues on request, and runs the moderation commands you type. Owner and admins only.</p></div>
+        <div class="monitor-actions"><button id="monitorFixAll" class="outline-btn hidden" type="button">Fix issues</button><button id="monitorRunBtn" class="primary" type="button">Run checks</button></div>
+      </div>
+      <div class="grid-2">
+        <article class="panel">
+          <div class="panel-head"><div><span class="eyebrow">SYSTEM STATUS</span><h3 id="monitorVerdict">Checking…</h3></div><span class="panel-icon" id="monitorIcon">◎</span></div>
+          <p id="monitorUpdated" class="muted">No run yet.</p>
+          <div id="monitorChecks" class="monitor-checks"><div class="muted">Starting checks…</div></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><div><span class="eyebrow">MODERATION</span><h3>Live counts</h3></div></div>
+          <div id="monitorCounts" class="monitor-counts"><div class="muted">—</div></div>
+          <p class="muted muted-mt14">Sentinel reports, repairs the safe issues when you press Fix, and only moderates when you tell it to.</p>
+        </article>
+        <article class="panel monitor-console-panel">
+          <div class="panel-head"><div><span class="eyebrow">COMMAND CONSOLE</span><h3>Tell Sentinel what to do</h3></div><span class="panel-icon">›_</span></div>
+          <div id="monitorConsole" class="monitor-console" aria-live="polite"><div class="muted">Type <code>help</code> to see commands.</div></div>
+          <div class="monitor-command-row">
+            <input id="monitorCommandInput" placeholder="e.g. suspend @user 3 spam" autocomplete="off" spellcheck="false" aria-label="Sentinel command">
+            <button id="monitorCommandRun" class="primary" type="button">Run</button>
+          </div>
+          <p class="muted">status · fix · find &lt;user&gt; · warn &lt;user&gt; &lt;message&gt; · suspend &lt;user&gt; &lt;days&gt; [reason] · unsuspend &lt;user&gt; · ban &lt;user&gt; [reason] · unban &lt;user&gt; · reports · users · clear</p>
+        </article>
+
+      </div>
+    </section>
+
+    <section id="announcementsView" class="view hidden">
+      <div class="section-head">
+        <div><span class="eyebrow">OFFICIAL UPDATES</span><h2>Announcements</h2><p>Only the admin can publish these messages.</p></div>
+      </div>
+      <div class="announcement-layout">
+        <form id="announcementForm" class="panel compose">
+          <div class="panel-head"><div><span class="eyebrow">NEW UPDATE</span><h3>Publish announcement</h3></div><span class="panel-icon">✦</span></div>
+          <label>Title<input id="announcementTitle" maxlength="80" required placeholder="Important update"></label>
+          <label>Message<textarea id="announcementBody" maxlength="1000" required placeholder="Write the official announcement…"></textarea></label>
+          <label>Audience<select id="announcementTarget">
+  <option value="all">Everyone</option>
+  <option value="new7">New members (joined in last 7 days)</option>
+  <option value="verified">Verified users</option>
+  <option value="inactive14">Inactive users (14+ days, best effort)</option>
+</select></label>
+<label>Quick template<select id="announcementTemplate"><option value="">Choose a template…</option>
+  <option value="welcome">Welcome new members</option>
+  <option value="feature">New feature update</option>
+  <option value="maintenance">Maintenance notice</option>
+  <option value="safety">Community & safety reminder</option>
+</select></label>
+          <label>Publish later (optional)<input id="announcementPublishAt" type="datetime-local"></label>
+          <div class="form-row"><button class="primary" type="submit" id="publishBtn">Publish to Updates</button><span id="formMessage"></span></div>
+        </form>
+        <div class="panel">
+          <div class="panel-head"><div><span class="eyebrow">PUBLISHED</span><h3>Recent announcements</h3></div><small id="announcementCount" class="muted"></small></div>
+          <input id="announcementSearch" class="search search--block" placeholder="Filter announcements…" autocomplete="off">
+          <div id="announcementList" class="announcement-admin-list"><div class="muted">Loading…</div></div>
+        </div>
+      </div>
+    </section>
+    <section id="chatterView" class="view hidden">
+      <div class="section-head">
+        <div><span class="eyebrow">CHATTER</span><h2>Chatter</h2><p>Your assistant for this console. Ask it anything about ChatBox, or tell it what to do — it reads live data and runs the same audited actions as the rest of the panel, with your confirmation before anything changes.</p></div>
+        <div class="monitor-actions"><button id="chatterVoiceBtn" class="outline-btn" type="button">◍ Voice off</button><button id="chatterResetBtn" class="outline-btn" type="button">↺ New chat</button></div>
+      </div>
+      <div class="chatter-layout">
+        <article class="panel chatter-main">
+          <div class="chatter-head">
+            <div class="chatter-orb" aria-hidden="true"><img src="assets/dragon.svg" alt=""></div>
+            <div><b>CHATTER</b><small id="chatterStatus">Starting…</small></div>
+            <span id="chatterBadge" class="ops-pill muted">local</span>
+          </div>
+          <div id="chatterLog" class="chatter-log" aria-live="polite"></div>
+          <div id="chatterSuggest" class="chatter-suggest"></div>
+          <div class="chatter-composer">
+            <button id="chatterMicBtn" class="chatter-mic" type="button" title="Speak to Chatter" aria-label="Speak to Chatter"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+            <input id="chatterInput" placeholder="Ask Chatter anything, or tell it what to do…" autocomplete="off" spellcheck="false" aria-label="Message Chatter">
+            <button id="chatterSend" class="primary" type="button">Send</button>
+          </div>
+        </article>
+        <aside class="chatter-rail">
+          <article class="panel">
+            <div class="panel-head"><div><span class="eyebrow">PULSE</span><h3>Right now</h3></div><button id="chatterPulseRefresh" class="small-btn" type="button">↻</button></div>
+            <div id="chatterPulse" class="monitor-counts"><div class="muted">—</div></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><span class="eyebrow">ABILITY</span><h3>What Chatter can do</h3></div></div>
+            <ul id="chatterAbilities" class="chatter-abilities"></ul>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><span class="eyebrow">MODEL</span><h3>Conversation key</h3></div></div>
+            <p class="muted muted-mt0">Chatter uses the deployment's own Groq key when <code>GROQ_API_KEY</code> is set, so there is nothing to paste. A key saved here is only used when the server has none, and it stays in this browser. Without either, Chatter still answers from live console data and runs every command on the left.</p>
+            <input id="chatterKey" type="password" placeholder="Groq API key" autocomplete="off" spellcheck="false" aria-label="Groq API key">
+            <input id="chatterModel" type="text" placeholder="openai/gpt-oss-120b" aria-label="Groq model">
+            <div class="form-row"><button id="chatterSaveKey" class="outline-btn" type="button">Save key</button><button id="chatterClearKey" class="outline-btn" type="button">Clear</button></div>
+            <p id="chatterKeyStatus" class="muted chatter-key-status">No key connected — local mode.</p>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <section id="operationsView" class="view hidden">
+      <div class="section-head">
+        <div><span class="eyebrow">INTEGRATIONS</span><h2>Operations</h2><p>Live numbers from the services behind ChatBox, read server-side with each service's own API key. Buttons here act on the live service.</p></div>
+        <button id="opsRefreshBtn" class="outline-btn" type="button">↻ Re-check all</button>
+      </div>
+      <div id="opsVerdictBar" class="ops-verdict"><span class="ops-pill muted">Checking services…</span></div>
+      <div id="opsGrid" class="ops-grid"><div class="muted">Starting checks…</div></div>
+      <article class="panel ops-system">
+        <div class="panel-head"><div><span class="eyebrow">SYSTEM</span><h3>Sentinel checks</h3></div><button id="opsSystemRun" class="small-btn" type="button">Run checks</button></div>
+        <p id="opsSystemSummary" class="muted">Not run yet — press Run checks to see each result here.</p>
+        <div id="opsSystemChecks" class="monitor-checks"></div>
+      </article>
+      <p class="muted ops-note">Supabase and Clerk already have server keys. PostHog, Sentry, UptimeRobot and Cloudflare stay “not connected” until their own key is added in Vercel → Settings → Environment Variables — that is a setup to-do, not a fault.</p>
+    </section>
+  </main>
+</div>
+
+<div id="profileModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+  <div class="modal-card">
+    <div class="modal-head"><div><span class="eyebrow">USER PROFILE</span><h2 id="profileTitle">Profile</h2></div><button id="closeProfileBtn" class="modal-close" type="button" aria-label="Close profile">×</button></div>
+    <div id="profileDetails" class="profile-details"></div>
+    <div class="modal-actions"><button id="modalWarnBtn" class="outline-btn" type="button">Warn user</button><button id="modalSuspendBtn" class="outline-btn" type="button"></button><button id="modalBanBtn" class="outline-btn" type="button"></button><button id="modalDeleteBtn" class="danger-btn" type="button">Delete user</button></div>
+  </div>
+</div>
+
+<div id="moderationModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="moderationTitle">
+  <div class="modal-card">
+    <div class="modal-head"><div><span class="eyebrow" id="moderationEyebrow">MODERATION</span><h2 id="moderationTitle">Warn user</h2></div><button id="closeModerationBtn" class="modal-close" type="button" aria-label="Close moderation dialog">×</button></div>
+    <p id="moderationDesc" class="muted"></p>
+    <div id="moderationTarget" class="delete-target"></div>
+    <div id="moderationDaysRow"><label>Duration (days)<input id="moderationDays" type="number" min="1" max="3650" value="7"></label></div>
+    <label>Reason (admin note, optional)<input id="moderationReason" maxlength="140" placeholder="e.g. Harassment in DMs"></label>
+    <label id="moderationMessageRow">Message shown to the user<textarea id="moderationMessage" maxlength="500" rows="4" placeholder="Explain what they did and what needs to change."></textarea></label>
+    <div class="modal-actions"><button id="moderationCancel" class="outline-btn" type="button">Cancel</button><button id="moderationConfirm" class="primary" type="button">Send warning</button></div>
+  </div>
+</div>
+
+<div id="deleteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+  <div class="modal-card delete-confirm-card">
+    <div class="delete-icon">!</div>
+    <div class="modal-head"><div><span class="eyebrow danger-eyebrow">PERMANENT ACTION</span><h2 id="deleteTitle">Delete account?</h2></div><button id="closeDeleteBtn" class="modal-close" type="button" aria-label="Close delete confirmation">×</button></div>
+    <p class="delete-warning">This permanently removes the ChatBox profile and the rows it owns. This action cannot be undone.</p>
+    <div id="deleteTarget" class="delete-target"></div>
+    <div class="modal-actions delete-actions"><button id="cancelDeleteBtn" class="outline-btn" type="button">Cancel</button><button id="confirmDeleteBtn" class="danger-btn" type="button">Delete permanently</button></div>
+  </div>
+</div>
+
+<script type="module" src="admin-boot.js?v=131"></script>
+</body>
+</html>

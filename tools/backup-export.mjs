@@ -14,13 +14,8 @@
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY       required
  *   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
  *   R2_SECRET_ACCESS_KEY, R2_BUCKET               optional — upload when set
- *
- * R2 is uploaded with curl's --aws-sigv4 so no SDK is needed. Cloudflare only
- * issues those credentials once R2 has been enabled on the account; until then
- * the export stays on local disk and says so.
  */
 import { mkdirSync, writeFileSync, readdirSync, rmSync, statSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
@@ -33,7 +28,7 @@ const flag = (name, fallback) => {
 const URL_BASE = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const OUT_ROOT = flag("--out", "backups");
-const KEEP = Number(flag("--keep", "14"));
+const KEEP = Number.parseInt(flag("--keep", "14"), 10);
 const PAGE = 1000;
 
 const R2 = {
@@ -44,13 +39,11 @@ const R2 = {
 };
 const R2_READY = Object.values(R2).every(Boolean);
 
-/* Views are readable through PostgREST but cannot be COPY targets on restore,
-   and their contents are duplicated in the tables anyway. */
+/* A view is readable through PostgREST but is not a COPY target, and its rows
+   are the table's rows anyway. */
 const NOT_TABLES = new Set(["public_profiles"]);
 
-/* Deterministic pagination needs an ORDER BY; this picks the first column the
-   table is likely to have. A table with none of them is exported in one page
-   and flagged if it does not fit. */
+/* Offset paging needs an ORDER BY, and that needs a unique-ish column. */
 const ORDER_CANDIDATES = ["created_at", "id", "group_id", "service"];
 
 if (!URL_BASE || !KEY) {
@@ -80,67 +73,65 @@ async function tableNames() {
     .sort();
 }
 
-/* Offset paging without a stable ORDER BY can repeat and skip rows, which
-   would make a silently incomplete backup. PostgREST answers 400 for an
-   unknown column, so each candidate is probed with a one-row request and the
-   first one that answers is used for the whole table. */
-async function pickOrder(table) {
-  for (const column of ORDER_CANDIDATES) {
-    const res = await fetch(`${URL_BASE}/rest/v1/${table}?select=${column}&limit=1`, { headers });
-    if (res.ok) return `&order=${column}.asc`;
-  }
-  return "";
-}
-
+/* Paging by offset with no ORDER BY can repeat or skip rows, and a backup that
+   is silently short is worse than one that fails. The first page doubles as the
+   probe: whichever candidate column appears in a returned row is used to sort,
+   and a table too large to fit one page without any of them is an error rather
+   than a guess. */
 async function tableRows(table) {
-  const rows = [];
-  let offset = 0;
-  const order = await pickOrder(table);
-  if (!order) console.log(`  ${table}: no stable sort column — paging without ORDER BY`);
-  for (;;) {
-    const q = `?select=*${order}&limit=${PAGE}&offset=${offset}`;
-    const res = await fetch(URL_BASE + "/rest/v1/" + table + q, { headers });
-    if (!res.ok) throw new Error(`${table} ${res.status} ${(await res.text()).slice(0, 100)}`);
-    const page = await res.json();
-    if (!Array.isArray(page)) throw new Error(`${table}: unexpected response`);
-    rows.push(...page);
-    if (page.length < PAGE) break;
-    offset += PAGE;
+  const first = await fetch(`${URL_BASE}/rest/v1/${table}?select=*&limit=${PAGE}`, { headers });
+  if (!first.ok) throw new Error(`${table} ${first.status} ${(await first.text()).slice(0, 100)}`);
+  let rows = await first.json();
+  if (!Array.isArray(rows)) throw new Error(`${table}: unexpected response`);
+
+  const sample = rows[0];
+  const order = sample ? ORDER_CANDIDATES.find((c) => c in sample) : undefined;
+
+  if (rows.length === PAGE) {
+    if (!order) throw new Error(`${table}: ${PAGE}+ rows and no sortable column (${ORDER_CANDIDATES.join(", ")}) — refusing to page without ORDER BY`);
+    rows = [];
+    for (let offset = 0; ; offset += PAGE) {
+      const res = await fetch(`${URL_BASE}/rest/v1/${table}?select=*&order=${order}.asc&limit=${PAGE}&offset=${offset}`, { headers });
+      if (!res.ok) throw new Error(`${table} ${res.status} ${(await res.text()).slice(0, 100)}`);
+      const page = await res.json();
+      rows.push(...page);
+      if (page.length < PAGE) break;
+    }
   }
   return rows;
 }
 
+/* PostgREST returns the same key set for every row of a table, so the first row
+   defines the columns. */
 function toCsv(rows) {
-  if (!rows.length) return { text: "", columns: [] };
-  /* PostgREST returns a uniform key set per table, but a union keeps the file
-     honest if a row ever omits one. */
-  const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))];
-  const lines = [columns.map(csvCell).join(",")];
+  if (!rows.length) return "";
+  const columns = Object.keys(rows[0]);
+  const lines = [columns.join(",")];
   for (const row of rows) lines.push(columns.map((c) => csvCell(row[c])).join(","));
-  return { text: lines.join("\n") + "\n", columns };
+  return lines.join("\n") + "\n";
 }
 
 /* UNTESTED. Cloudflare refuses every R2 call for this account with "Please
    enable R2 through the Cloudflare Dashboard", so this branch has never run
    end to end. It is kept because the export it uploads is verified, but treat
    an R2 copy as unproven until BACKUPS.md says otherwise. */
-async function uploadToR2(localDir, stamp) {
-  const manifest = JSON.parse(readFileSync(join(localDir, "meta.json"), "utf8"));
-  for (const table of manifest.tables) {
-    const file = join(localDir, table.file);
+function uploadToR2(manifestPath, files, stamp) {
+  /* The manifest goes up too: a bucket of CSVs without it cannot be restored,
+     because nothing would say which table each file belongs to. */
+  for (const { file, path } of [...files, { file: "meta.json", path: manifestPath }]) {
     try {
       execFileSync("curl", [
         "-fsS",
         "--aws-sigv4", "aws:amz:auto:s3",
         "--user", `${R2.key}:${R2.secret}`,
         "-X", "PUT",
-        "--upload-file", file,
-        `https://${R2.account}.r2.cloudflarestorage.com/${R2.bucket}/chatbox/${stamp}/${table.file}`,
+        "--upload-file", path,
+        `https://${R2.account}.r2.cloudflarestorage.com/${R2.bucket}/chatbox/${stamp}/${file}`,
       ], { stdio: ["ignore", "ignore", "pipe"] });
-      console.log(`  uploaded ${table.file}`);
+      console.log(`  uploaded ${file}`);
     } catch (error) {
       const detail = String((error.stderr || "").toString() || error.message).split("\n")[0];
-      console.log(`  FAILED upload ${table.file}: ${detail}`);
+      console.log(`  FAILED upload ${file}: ${detail}`);
       return false;
     }
   }
@@ -152,24 +143,19 @@ const outDir = join(OUT_ROOT, stamp);
 mkdirSync(outDir, { recursive: true });
 
 console.log(`Backup → ${outDir}`);
-const tables = await tableNames();
 const manifest = { takenAt: new Date().toISOString(), source: URL_BASE.replace(/^https?:\/\//, ""), tables: [] };
+const files = [];
 let failures = 0;
 
-for (const table of tables) {
+for (const table of await tableNames()) {
   try {
     const rows = await tableRows(table);
-    const { text, columns } = toCsv(rows);
+    const text = toCsv(rows);
     const file = `${table}.csv`;
-    writeFileSync(join(outDir, file), text);
-    manifest.tables.push({
-      name: table,
-      file,
-      rows: rows.length,
-      columns,
-      bytes: Buffer.byteLength(text),
-      sha256: createHash("sha256").update(text).digest("hex").slice(0, 16),
-    });
+    const path = join(outDir, file);
+    writeFileSync(path, text);
+    files.push({ file, path });
+    manifest.tables.push({ name: table, file, rows: rows.length, bytes: Buffer.byteLength(text) });
     console.log(`  ${table.padEnd(20)} ${String(rows.length).padStart(6)} rows  ${(Buffer.byteLength(text) / 1024).toFixed(1)} KiB`);
   } catch (error) {
     failures++;
@@ -178,7 +164,8 @@ for (const table of tables) {
 }
 
 manifest.ok = failures === 0;
-writeFileSync(join(outDir, "meta.json"), JSON.stringify(manifest, null, 2) + "\n");
+const manifestPath = join(outDir, "meta.json");
+writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
 
 /* Keep the newest N local sets; R2 is the long-term copy. */
 const sets = readdirSync(OUT_ROOT)
@@ -192,8 +179,7 @@ for (const old of sets.slice(KEEP)) {
 
 if (R2_READY) {
   console.log(`Uploading to R2 bucket ${R2.bucket}…`);
-  const uploaded = await uploadToR2(outDir, stamp);
-  console.log(uploaded ? "R2 upload complete." : "R2 upload incomplete — the local copy is still on disk.");
+  console.log(uploadToR2(manifestPath, files, stamp) ? "R2 upload complete." : "R2 upload incomplete — the local copy is still on disk.");
 } else {
   console.log("R2 not configured (R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_BUCKET) — keeping the local copy only.");
 }

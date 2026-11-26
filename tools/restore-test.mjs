@@ -3,17 +3,16 @@
  *
  *   node tools/restore-test.mjs [--dir backups/<stamp>] [--port 55432]
  *
- * The target is a throwaway PostgreSQL cluster started in /tmp from the local
+ * The target is a throwaway PostgreSQL cluster in /tmp started from the local
  * server binaries — no docker daemon (which needs root here), no second
  * Supabase project, and nothing pointing at the live database.
  *
- * Real steps, in order:
- *  1. initdb + start a cluster on a free port.
+ *  1. initdb + start a cluster on a private unix socket.
  *  2. Create the Supabase-shaped stubs the schema assumes — roles `anon`,
- *     `authenticated`, `service_role`, the `auth` schema and `auth.jwt()` that
- *     every RLS policy calls — then apply migration/supabase/schema.sql and the
- *     later migrations, skipping the two that need pg_cron.
- *  3. COPY every table from the dump (foreign keys relaxed for the load order).
+ *     `authenticated`, `service_role`, plus `auth.jwt()` / `auth.uid()` that
+ *     every RLS policy calls — then apply schema.sql and the later migrations,
+ *     skipping the two that need pg_cron.
+ *  3. COPY every table from the dump, naming columns in the file's order.
  *  4. Compare row counts with meta.json and print PASS/FAIL per table.
  *
  * A restore that loads every row and matches every count is the only evidence
@@ -30,43 +29,55 @@ const flag = (name, fallback) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 };
 
+/* Debian keeps the server binaries out of PATH unless you are postgres; the
+   versioned directory is the reliable place to look. */
 function binDir() {
-  const direct = ["initdb", "pg_ctl", "psql"].every((c) => {
-    try { execFileSync("which", [c], { stdio: "ignore" }); return true; } catch (_) { return false; }
-  });
-  if (direct) return "";
-  const base = "/usr/lib/postgresql";
-  if (!existsSync(base)) return null;
-  const versions = readdirSync(base).sort((a, b) => Number(b) - Number(a));
-  for (const v of versions) if (existsSync(join(base, v, "bin", "initdb"))) return join(base, v, "bin");
-  return null;
+  try {
+    execFileSync("which", ["initdb"], { stdio: "ignore" });
+    return "";
+  } catch (_) {
+    const base = "/usr/lib/postgresql";
+    if (!existsSync(base)) return null;
+    const newest = readdirSync(base).sort((a, b) => Number(b) - Number(a))
+      .map((v) => join(base, v, "bin"))
+      .find((dir) => existsSync(join(dir, "initdb")));
+    return newest || null;
+  }
 }
 
 const BIN = binDir();
 if (BIN === null) {
-  console.error("No PostgreSQL server binaries found (initdb/pg_ctl). Install postgresql or docker.");
+  console.error("No PostgreSQL server binaries found (initdb/pg_ctl).");
   process.exit(2);
 }
 const tool = (name) => (BIN ? join(BIN, name) : name);
 
-function newestDir(root) {
-  if (!existsSync(root)) return "";
-  const dirs = readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory()).sort().reverse();
-  return dirs.length ? join(root, dirs[0]) : "";
-}
-
-const dir = flag("--dir", "") || newestDir("backups");
+const root = "backups";
+const dirs = existsSync(root)
+  ? readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory()).sort().reverse()
+  : [];
+const dir = flag("--dir", "") || (dirs[0] ? join(root, dirs[0]) : "");
 if (!dir || !existsSync(join(dir, "meta.json"))) {
-  console.error("No backup set found. Run `node tools/backup-nightly.sh` first, or pass --dir.");
+  console.error("No backup set found. Run `sh tools/backup-nightly.sh` first, or pass --dir.");
   process.exit(2);
 }
+
 const meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8"));
 const port = Number(flag("--port", "55432"));
+
+/* A manifest whose files are gone would otherwise be skipped table by table and
+   still report success. Refuse the set instead. */
+const missing = meta.tables.filter((t) => !existsSync(resolve(dir, t.file)));
+if (missing.length) {
+  console.error(`Backup set is incomplete — missing ${missing.map((t) => t.file).join(", ")}`);
+  process.exit(2);
+}
 
 const work = mkdtempSync(join(tmpdir(), "chatbox-restore-"));
 const data = join(work, "data");
 const sock = join(work, "sock");
 console.log(`Restoring ${dir} (${meta.takenAt}) into ${work} …`);
+if (!meta.ok) console.log("  WARNING: the exporter reported failures for this set.");
 
 let running = false;
 const stop = () => {
@@ -77,16 +88,16 @@ const stop = () => {
 };
 process.on("exit", stop);
 
-/* trust auth on a unix socket in a private temp dir: this cluster is reachable
-   only by this user, for the length of the test. */
+/* trust auth on a socket in a private temp dir: reachable only by this user,
+   for the length of the test. */
 execFileSync(tool("initdb"), ["-D", data, "-U", "postgres", "--auth=trust", "-E", "UTF8"], { stdio: ["ignore", "ignore", "pipe"] });
 execFileSync("mkdir", ["-p", sock]);
 execFileSync(tool("pg_ctl"), ["-D", data, "-w", "-t", "60", "-l", join(work, "pg.log"), "-o", `-p ${port} -k ${sock} -c listen_addresses=''`, "start"], { stdio: ["ignore", "ignore", "pipe"] });
 running = true;
 
 const psqlArgs = ["-h", sock, "-p", String(port), "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=0", "-q"];
-const psql = (input, extra = []) =>
-  execFileSync(tool("psql"), [...psqlArgs, ...extra], { input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+const psql = (input) => execFileSync(tool("psql"), psqlArgs, { input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+const psqlOut = (sql) => execFileSync(tool("psql"), [...psqlArgs, "-tA", "-c", sql], { encoding: "utf8" }).trim();
 
 psql(`
 do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
@@ -112,72 +123,70 @@ for (const file of readdirSync("migration/supabase").filter((f) => f.endsWith(".
   apply(join("migration/supabase", file));
 }
 
-/* The dump has today's columns; the schema files may lag behind them (a column
-   added by a migration that superseded another). COPY maps positionally and
-   fails on an unknown column, so any column the rebuilt schema is missing is
-   added as text — enough to hold a restore, which is the point of the test. */
-const added = [];
-const relaxed = [];
-const headers = new Map();
-for (const table of meta.tables) {
-  const csvPath = resolve(dir, table.file);
-  if (!existsSync(csvPath) || !table.rows) continue;
-  const header = readFileSync(csvPath, "utf8").split("\n")[0];
-  /* Minimal RFC4180 header split: column names can be quoted, they never
-     contain commas in this schema. */
-  const dumped = header.split(",").map((h) => h.replace(/^"|"$/g, ""));
-  headers.set(table.name, dumped);
-  let present = [];
-  try {
-    present = execFileSync(tool("psql"), [...psqlArgs, "-tAc", `select column_name from information_schema.columns where table_schema='public' and table_name='${table.name}'`], { encoding: "utf8" })
-      .split("\n").map((s) => s.trim()).filter(Boolean);
-  } catch (_) { continue; }
-  for (const column of dumped) {
-    if (!present.includes(column)) {
-      try {
-        psql(`alter table public.${table.name} add column if not exists "${column}" text;`);
-        added.push(`${table.name}.${column}`);
-      } catch (_) { /* column cannot be added: the COPY will report it */ }
-    }
-  }
+/* ── reconcile the rebuilt schema with today's data ──────────────
+   Two corrections, both driven by the dump itself:
 
-  /* And the other way round: the schema files can be stricter than the rows
-     they are meant to hold (a column that gained NOT NULL after the live data
-     already had NULLs, or that only has a default today). A COPY that names
-     fewer columns inserts NULLs, which such a constraint rejects. The cluster
-     only has to *hold* the rows, not enforce today's rules on them, so every
-     NOT NULL is relaxed here. Dropping it on a primary key fails and is
-     ignored — those columns are always present in the dump anyway. */
-  let required = [];
-  try {
-    required = execFileSync(tool("psql"), [...psqlArgs, "-tAc", `select column_name from information_schema.columns where table_schema='public' and table_name='${table.name}' and is_nullable='NO'`], { encoding: "utf8" })
-      .split("\n").map((s) => s.trim()).filter(Boolean);
-  } catch (_) { /* table missing entirely */ }
-  for (const column of required) {
-    try {
-      psql(`alter table public.${table.name} alter column "${column}" drop not null;`);
-      relaxed.push(`${table.name}.${column}`);
-    } catch (_) { /* primary key or otherwise not relaxable */ }
-  }
+   1. A column the dump has and the schema files do not (a migration that
+      landed after the last schema.sql edit). COPY names its columns, so the
+      column only has to exist; text is enough to hold a restore.
+   2. A NOT NULL the live rows do not satisfy — the schema is stricter than
+      the data it is meant to hold. The throwaway cluster only has to *store*
+      the rows, so every NOT NULL in public is dropped in one pass. Primary
+      keys refuse and are skipped; they are always in the dump anyway. */
+const present = new Map();
+for (const line of psqlOut("select table_name, column_name from information_schema.columns where table_schema = 'public'").split("\n")) {
+  const [table, column] = line.split("|");
+  if (!present.has(table)) present.set(table, new Set());
+  present.get(table).add(column);
 }
-if (added.length) console.log(`  schema was behind the dump; added columns: ${added.join(", ")}`);
-if (relaxed.length) console.log(`  relaxed NOT NULL for the load: ${relaxed.length} column(s) → ${relaxed.slice(0, 6).join(", ")}${relaxed.length > 6 ? " …" : ""}\n`);
 
-/* Foreign keys are relaxed for the load so table order cannot fail the restore.
-   PostgREST returns columns in its own order, which is not the table's order, so
-   every COPY names its columns in the file's order — without that, values land
-   in the wrong columns (a user id in a timestamptz, a null title). */
-const loadLines = ["set session_replication_role = replica;"];
+const headers = new Map();
+const adds = [];
 for (const table of meta.tables) {
   if (!table.rows) continue; // an empty export has no header row to read
-  const columns = headers.get(table.name) || [];
-  loadLines.push(`\\copy public.${table.name} (${columns.map((c) => `"${c}"`).join(", ")}) from '${resolve(dir, table.file)}' with (format csv, header true)`);
+  const columns = readFileSync(resolve(dir, table.file), "utf8").split("\n")[0].split(",");
+  headers.set(table.name, columns);
+  const have = present.get(table.name);
+  if (!have) continue; // no such table: the row count will report it
+  for (const column of columns) {
+    if (have.has(column)) continue;
+    adds.push({
+      sql: `alter table public.${table.name} add column if not exists "${column}" text;`,
+      label: `${table.name}.${column}`,
+    });
+  }
+}
+
+psql(`${adds.map((a) => a.sql).join("\n")}
+do $$
+declare c record;
+begin
+  for c in select table_name, column_name from information_schema.columns
+           where table_schema = 'public' and is_nullable = 'NO'
+  loop
+    begin
+      execute format('alter table public.%I alter column %I drop not null', c.table_name, c.column_name);
+    exception when others then null;
+    end;
+  end loop;
+end $$;
+`);
+if (adds.length) console.log(`  schema was behind the dump; added: ${adds.map((a) => a.label).join(", ")}`);
+
+/* Foreign keys are relaxed for the load so table order cannot fail it, and every
+   COPY names its columns in the file's order — PostgREST's column order is not
+   the table's, and positional COPY put a user id into a timestamptz. */
+const loadLines = ["set session_replication_role = replica;"];
+for (const table of meta.tables) {
+  if (!table.rows) continue;
+  const columns = headers.get(table.name).map((c) => `"${c}"`).join(", ");
+  loadLines.push(`\\copy public.${table.name} (${columns}) from '${resolve(dir, table.file)}' with (format csv, header true)`);
 }
 const loadFile = join(work, "load.sql");
 writeFileSync(loadFile, loadLines.join("\n") + "\n");
 
-/* psql reports COPY failures on stderr and still exits 0, so both streams are
-   read explicitly instead of trusting the exit status. */
+/* psql prints COPY failures on stderr and still exits 0, so both streams are
+   read instead of trusting the exit status. */
 const loaded = spawnSync(tool("psql"), [...psqlArgs, "-f", loadFile], { encoding: "utf8" });
 const loadOutput = String(loaded.stdout || "") + String(loaded.stderr || "");
 
@@ -186,7 +195,7 @@ let bad = 0;
 for (const table of meta.tables) {
   let got = NaN;
   try {
-    got = Number(execFileSync(tool("psql"), [...psqlArgs, "-tAc", `select count(*) from public.${table.name}`], { encoding: "utf8" }).trim());
+    got = Number(psqlOut(`select count(*) from public.${table.name}`));
   } catch (_) { /* table missing */ }
   const ok = got === table.rows;
   if (!ok) bad++;

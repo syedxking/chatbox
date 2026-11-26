@@ -13,7 +13,7 @@ Verified 2026-11-26 against `backups/2026-11-26T12-41-43-222Z`.
 ## What a backup actually is
 
 A logical export through PostgREST using the service-role key: one CSV per table plus a
-manifest (row count, column list, byte size, short SHA-256).
+manifest (row count and byte size per table, and whether the run had failures).
 
 It is **not** `pg_dump`. The Postgres password is not stored anywhere this project can
 read, and free-plan Supabase has no point-in-time recovery — this is the backup that
@@ -80,9 +80,9 @@ Until step 4 has run, treat "the backup is in R2" as false. Update this table wh
 
 ## Known limits of the restore test
 
-- It **relaxes `NOT NULL`** constraints on the scratch cluster (63 columns) and adds
-  columns the schema files do not have yet (`profiles.deleted_at`). It proves the rows
-  load, not that today's constraints would accept them.
+- It **relaxes every `NOT NULL`** in `public` on the scratch cluster and adds columns the
+  schema files do not have yet (`profiles.deleted_at`). It proves the rows load, not that
+  today's constraints would accept them.
 - Foreign keys are relaxed during the load so table order cannot fail it, so the test
   does **not** prove referential integrity of the dump.
 - Row counts are compared, not table contents; a same-length corruption would pass.

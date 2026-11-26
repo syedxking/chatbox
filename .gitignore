@@ -36,3 +36,7 @@ backups/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# ── APK signing key and its credentials: never committed ──────
+android/keystore.properties
+android/keystore.properties.jks

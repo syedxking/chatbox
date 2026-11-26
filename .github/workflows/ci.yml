@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  static:
+    name: Syntax and secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: node --check over every tracked .js/.mjs
+        run: git ls-files -z '*.js' '*.mjs' | xargs -0 -r -n1 node --check
+
+      - name: Scan tracked files for committed credentials
+        run: node tools/scan-secrets.mjs
+
+  restore:
+    name: Backup restore test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install psql client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      # backups/ holds real user data and is git-ignored, so CI restores the
+      # synthetic set in tools/fixtures/restore-set. That proves the schema and
+      # every migration still apply and that the CSV load path works; it cannot
+      # prove production data restores, which needs the live service-role key.
+      - name: Restore the fixture set into the service container
+        env:
+          RESTORE_TEST_DSN: postgresql://postgres:postgres@localhost:5432/postgres
+        run: node tools/restore-test.mjs --dsn "$RESTORE_TEST_DSN" --dir tools/fixtures/restore-set

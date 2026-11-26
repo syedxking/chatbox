@@ -2,12 +2,17 @@
 /* Proves a backup set actually restores.
  *
  *   node tools/restore-test.mjs [--dir backups/<stamp>] [--port 55432]
+ *   node tools/restore-test.mjs --dsn postgresql://… --dir tools/fixtures/restore-set
  *
- * The target is a throwaway PostgreSQL cluster in /tmp started from the local
- * server binaries — no docker daemon (which needs root here), no second
- * Supabase project, and nothing pointing at the live database.
+ * By default the target is a throwaway PostgreSQL cluster in /tmp started from
+ * the local server binaries — no docker daemon (which needs root here), no
+ * second Supabase project, and nothing pointing at the live database. --dsn
+ * points the same test at an already-running server instead, which is how CI
+ * uses the job's Postgres service container; that server is emptied of nothing
+ * because the test only ever reads its own CSVs into it, so pass a disposable
+ * database there too.
  *
- *  1. initdb + start a cluster on a private unix socket.
+ *  1. initdb + start a cluster on a private unix socket (skipped with --dsn).
  *  2. Create the Supabase-shaped stubs the schema assumes — roles `anon`,
  *     `authenticated`, `service_role`, plus `auth.jwt()` / `auth.uid()` that
  *     every RLS policy calls — then apply schema.sql and the later migrations,
@@ -45,9 +50,13 @@ function binDir() {
   }
 }
 
-const BIN = binDir();
+const dsn = flag("--dsn", "");
+
+/* With --dsn the server already exists, so only the psql client is needed and
+   it is expected on PATH. */
+const BIN = dsn ? "" : binDir();
 if (BIN === null) {
-  console.error("No PostgreSQL server binaries found (initdb/pg_ctl).");
+  console.error("No PostgreSQL server binaries found (initdb/pg_ctl). Pass --dsn to use an existing server.");
   process.exit(2);
 }
 const tool = (name) => (BIN ? join(BIN, name) : name);
@@ -88,14 +97,20 @@ const stop = () => {
 };
 process.on("exit", stop);
 
-/* trust auth on a socket in a private temp dir: reachable only by this user,
-   for the length of the test. */
-execFileSync(tool("initdb"), ["-D", data, "-U", "postgres", "--auth=trust", "-E", "UTF8"], { stdio: ["ignore", "ignore", "pipe"] });
-execFileSync("mkdir", ["-p", sock]);
-execFileSync(tool("pg_ctl"), ["-D", data, "-w", "-t", "60", "-l", join(work, "pg.log"), "-o", `-p ${port} -k ${sock} -c listen_addresses=''`, "start"], { stdio: ["ignore", "ignore", "pipe"] });
-running = true;
+if (dsn) {
+  console.log(`Target: ${dsn.replace(/:[^:@/]*@/, ":***@")} (existing server)`);
+} else {
+  /* trust auth on a socket in a private temp dir: reachable only by this user,
+     for the length of the test. */
+  execFileSync(tool("initdb"), ["-D", data, "-U", "postgres", "--auth=trust", "-E", "UTF8"], { stdio: ["ignore", "ignore", "pipe"] });
+  execFileSync("mkdir", ["-p", sock]);
+  execFileSync(tool("pg_ctl"), ["-D", data, "-w", "-t", "60", "-l", join(work, "pg.log"), "-o", `-p ${port} -k ${sock} -c listen_addresses=''`, "start"], { stdio: ["ignore", "ignore", "pipe"] });
+  running = true;
+}
 
-const psqlArgs = ["-h", sock, "-p", String(port), "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=0", "-q"];
+const psqlArgs = dsn
+  ? [dsn, "-v", "ON_ERROR_STOP=0", "-q"]
+  : ["-h", sock, "-p", String(port), "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=0", "-q"];
 const psql = (input) => execFileSync(tool("psql"), psqlArgs, { input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
 const psqlOut = (sql) => execFileSync(tool("psql"), [...psqlArgs, "-tA", "-c", sql], { encoding: "utf8" }).trim();
 

@@ -1,0 +1,25 @@
+{
+  "takenAt": "2026-01-04T00:00:00.000Z",
+  "source": "synthetic fixture — contains no production data",
+  "tables": [
+    {
+      "name": "profiles",
+      "file": "profiles.csv",
+      "rows": 2,
+      "bytes": 188
+    },
+    {
+      "name": "groups",
+      "file": "groups.csv",
+      "rows": 1,
+      "bytes": 114
+    },
+    {
+      "name": "messages",
+      "file": "messages.csv",
+      "rows": 2,
+      "bytes": 265
+    }
+  ],
+  "ok": true
+}

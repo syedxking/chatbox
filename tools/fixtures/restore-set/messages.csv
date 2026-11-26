@@ -1,0 +1,3 @@
+id,chat_id,sender_id,kind,body,created_at
+00000000-0000-4000-8000-0000000000a1,chat-fixture-1,u_fixture_1,text,hello from the fixture,2026-01-04T00:00:00Z
+00000000-0000-4000-8000-0000000000a2,chat-fixture-1,u_fixture_2,text,second fixture line,2026-01-04T00:01:00Z

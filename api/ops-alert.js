@@ -65,26 +65,59 @@ async function previousStates() {
   }
 }
 
-/** One upsert for the whole run: what each service is doing right now. */
-async function saveStates(services, justNotified) {
+/**
+ * Records what each service is doing right now.
+ *
+ * `changed_at` means when the state last moved, so it must not be bumped by a
+ * run that only confirmed the previous answer — otherwise it is just "last
+ * checked" and there is no way to tell a five-minute-old outage from a
+ * five-day-old one. The summary is refreshed every run because it carries the
+ * numbers (event counts, DNS records) that are expected to move.
+ *
+ * PostgREST needs one key set per bulk write, so rows split in two: rows whose
+ * state changed send `changed_at`, rows that did not simply omit the column and
+ * the merge leaves the stored value untouched.
+ */
+async function saveStates(services, previous, justNotified) {
   if (!SUPABASE_URL || !SERVICE_KEY) return false;
-  const rows = services.map((s) => ({
-    service: s.key,
-    state: s.state,
-    summary: String(s.summary || "").slice(0, 300),
-    changed_at: new Date().toISOString(),
-    ...(justNotified.has(s.key) ? { notified_at: new Date().toISOString() } : {}),
-  }));
-  try {
-    const res = await sb("/ops_alert_state?on_conflict=service", {
-      method: "POST",
-      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify(rows),
-    });
-    return res.ok;
-  } catch (_) {
-    return false;
+  const now = new Date().toISOString();
+  const moved = [];
+  const held = [];
+
+  for (const s of services) {
+    const prev = previous && previous.get(s.key);
+    const summary = String(s.summary || "").slice(0, 300);
+    if (!prev || prev.state !== s.state) {
+      moved.push({
+        service: s.key,
+        state: s.state,
+        summary,
+        changed_at: now,
+        /* null here (not omitted) keeps the key set uniform, and clears the
+           stamp of the incident that just ended. */
+        notified_at: justNotified.has(s.key) ? now : null,
+      });
+    } else {
+      held.push({ service: s.key, state: s.state, summary });
+    }
   }
+
+  const upsert = async (rows) => {
+    if (!rows.length) return true;
+    try {
+      const res = await sb("/ops_alert_state?on_conflict=service", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify(rows),
+      });
+      return res.ok;
+    } catch (_) {
+      return false;
+    }
+  };
+
+  const [movedOk, heldOk] = await Promise.all([upsert(moved), upsert(held)]);
+  return movedOk && heldOk;
 }
 
 async function sendMail(failing) {
@@ -159,7 +192,7 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    const saved = await saveStates(services, justNotified);
+    const saved = await saveStates(services, before, justNotified);
     const body = {
       state: failing.length ? "alert" : "ok",
       checkedAt: new Date().toISOString(),

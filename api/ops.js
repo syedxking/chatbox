@@ -262,7 +262,12 @@ async function uptimerobotReport() {
     body: new URLSearchParams({ api_key: UPTIME_KEY, format: "json", custom_uptime_ratios: "1-7-30" }).toString(),
   });
   if (body && body.stat === "fail") throw new Error(String((body.error && body.error.message) || "API refused the key"));
-  const monitors = (body && body.monitors) || [];
+  /* /api/ops-alert is itself an UptimeRobot monitor, so counting every monitor
+     here made one alert permanent: the alert monitor's own downtime flipped
+     this report to err, which kept the endpoint at 503, which kept the monitor
+     down. The monitor that watches this endpoint is not one of the things this
+     endpoint reports on. */
+  const monitors = ((body && body.monitors) || []).filter((m) => !String(m.url || "").includes("/api/ops-alert"));
   const down = monitors.filter((m) => Number(m.status) === 9 || Number(m.status) === 8).length;
   return {
     state: down ? "err" : "ok",

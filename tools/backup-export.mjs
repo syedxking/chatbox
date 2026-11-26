@@ -80,18 +80,24 @@ async function tableNames() {
     .sort();
 }
 
+/* Offset paging without a stable ORDER BY can repeat and skip rows, which
+   would make a silently incomplete backup. PostgREST answers 400 for an
+   unknown column, so each candidate is probed with a one-row request and the
+   first one that answers is used for the whole table. */
+async function pickOrder(table) {
+  for (const column of ORDER_CANDIDATES) {
+    const res = await fetch(`${URL_BASE}/rest/v1/${table}?select=${column}&limit=1`, { headers });
+    if (res.ok) return `&order=${column}.asc`;
+  }
+  return "";
+}
+
 async function tableRows(table) {
   const rows = [];
   let offset = 0;
-  let order = "";
-  const probe = ORDER_CANDIDATES.find((c) => c === "created_at" || c === "id");
+  const order = await pickOrder(table);
+  if (!order) console.log(`  ${table}: no stable sort column — paging without ORDER BY`);
   for (;;) {
-    /* One cheap request tells us which ORDER BY column exists. PostgREST
-       answers 400 for an unknown column, so this doubles as the probe. */
-    if (!order && probe) {
-      const test = await fetch(`${URL_BASE}/rest/v1/${table}?select=${probe}&limit=1`, { headers });
-      if (test.ok) order = `&order=${probe}.asc`;
-    }
     const q = `?select=*${order}&limit=${PAGE}&offset=${offset}`;
     const res = await fetch(URL_BASE + "/rest/v1/" + table + q, { headers });
     if (!res.ok) throw new Error(`${table} ${res.status} ${(await res.text()).slice(0, 100)}`);
@@ -114,8 +120,12 @@ function toCsv(rows) {
   return { text: lines.join("\n") + "\n", columns };
 }
 
+/* UNTESTED. Cloudflare refuses every R2 call for this account with "Please
+   enable R2 through the Cloudflare Dashboard", so this branch has never run
+   end to end. It is kept because the export it uploads is verified, but treat
+   an R2 copy as unproven until BACKUPS.md says otherwise. */
 async function uploadToR2(localDir, stamp) {
-  const manifest = JSON.parse(execFileSync("sh", ["-c", `cat ${JSON.stringify(join(localDir, "meta.json"))}`]).toString());
+  const manifest = JSON.parse(readFileSync(join(localDir, "meta.json"), "utf8"));
   for (const table of manifest.tables) {
     const file = join(localDir, table.file);
     try {

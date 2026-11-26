@@ -117,6 +117,7 @@ for (const file of readdirSync("migration/supabase").filter((f) => f.endsWith(".
    fails on an unknown column, so any column the rebuilt schema is missing is
    added as text — enough to hold a restore, which is the point of the test. */
 const added = [];
+const relaxed = [];
 const headers = new Map();
 for (const table of meta.tables) {
   const csvPath = resolve(dir, table.file);
@@ -140,23 +141,27 @@ for (const table of meta.tables) {
     }
   }
 
-  /* And the other way round: schema.sql can require a column the live data
-     supplies by default, so a NULL in the dump would be rejected. The test
-     cluster only has to hold the rows, not enforce today's rules. */
+  /* And the other way round: the schema files can be stricter than the rows
+     they are meant to hold (a column that gained NOT NULL after the live data
+     already had NULLs, or that only has a default today). A COPY that names
+     fewer columns inserts NULLs, which such a constraint rejects. The cluster
+     only has to *hold* the rows, not enforce today's rules on them, so every
+     NOT NULL is relaxed here. Dropping it on a primary key fails and is
+     ignored — those columns are always present in the dump anyway. */
   let required = [];
   try {
-    required = execFileSync(tool("psql"), [...psqlArgs, "-tAc", `select column_name from information_schema.columns where table_schema='public' and table_name='${table.name}' and is_nullable='NO' and column_default is null`], { encoding: "utf8" })
+    required = execFileSync(tool("psql"), [...psqlArgs, "-tAc", `select column_name from information_schema.columns where table_schema='public' and table_name='${table.name}' and is_nullable='NO'`], { encoding: "utf8" })
       .split("\n").map((s) => s.trim()).filter(Boolean);
   } catch (_) { /* table missing entirely */ }
   for (const column of required) {
-    if (dumped.includes(column)) continue;
     try {
       psql(`alter table public.${table.name} alter column "${column}" drop not null;`);
-      added.push(`${table.name}.${column} (nullable)`);
-    } catch (_) { /* COPY will report it */ }
+      relaxed.push(`${table.name}.${column}`);
+    } catch (_) { /* primary key or otherwise not relaxable */ }
   }
 }
-if (added.length) console.log(`  schema was behind the dump; added: ${added.join(", ")}\n`);
+if (added.length) console.log(`  schema was behind the dump; added columns: ${added.join(", ")}`);
+if (relaxed.length) console.log(`  relaxed NOT NULL for the load: ${relaxed.length} column(s) → ${relaxed.slice(0, 6).join(", ")}${relaxed.length > 6 ? " …" : ""}\n`);
 
 /* Foreign keys are relaxed for the load so table order cannot fail the restore.
    PostgREST returns columns in its own order, which is not the table's order, so

@@ -6,7 +6,7 @@ Verified 2026-11-26 against `backups/2026-11-26T12-41-43-222Z`.
 |---|---|
 | Export — `tools/backup-export.mjs` | **Working.** Verified run: 17 tables, 95 rows, CSV + `meta.json` per table. |
 | Restore test — `tools/restore-test.mjs` | **Working.** Verified: all 17 tables restored into a throwaway PostgreSQL 18 cluster with matching row counts. |
-| Nightly schedule | **Not installed.** No crontab entry exists. Nothing runs on its own yet. |
+| Nightly schedule | **Installed** 2026-11-26: user crontab runs the exporter daily at 03:15. Only fires while this machine is on; see the caveat below. |
 | Upload to Cloudflare R2 | **Untested.** R2 is not enabled on the account (`code 10042 — Please enable R2`), so the upload branch has never executed. Do not count on an R2 copy existing. |
 | `secrets/backup.env` | **Removed.** `vercel env pull` writes `[SENSITIVE]` placeholders for the 10 secret values, so that file was misleading. The runner reads `migration/.env.local` instead. |
 
@@ -39,14 +39,23 @@ The restore test starts its own cluster in a temp directory, applies the schema 
 migrations, loads every CSV, and prints PASS/FAIL per table. Exit code is non-zero if
 any table does not match — that is the signal to distrust the backup.
 
-## Installing the nightly run
+## The nightly run
 
-Cron needs the machine to be on at that hour; the runner loads its own credentials, so
-nothing secret is in the crontab line:
+Installed in the user crontab (`crontab -l`), and verified to run under cron's minimal
+environment (`env -i PATH=/usr/bin:/bin`): exit 0, 17 tables. The runner loads its own
+credentials, so nothing secret appears in the crontab line:
 
 ```
 15 3 * * * /home/omes/Downloads/chatbox/tools/backup-nightly.sh >> /home/omes/Downloads/chatbox/backups/nightly.log 2>&1
 ```
+
+Caveats worth knowing:
+
+- This is a **desktop**, not a server. Cron only fires if the machine is powered on at
+  03:15; a laptop that is asleep skips the night silently. `backups/nightly.log` is the
+  only record of what ran.
+- The job keeps the newest 14 local sets. With R2 unconfigured that means 14 days of
+  history on one disk — a disk failure takes the database and its backups together.
 
 `backups/` contains real user data and is git-ignored.
 

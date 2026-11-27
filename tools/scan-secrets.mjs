@@ -5,7 +5,13 @@
  * a finding. Prints file, line and what kind of credential matched — never the
  * value, and not even a prefix of it, because this output ends up in CI logs.
  *
- *   node tools/scan-secrets.mjs
+ *   node tools/scan-secrets.mjs            scan every tracked file (CI)
+ *   node tools/scan-secrets.mjs --staged   scan the index (used by .githooks/pre-commit)
+ *
+ * --staged exists because at pre-commit time a new file is not tracked yet:
+ * `git ls-files` would miss exactly the file most likely to hold a pasted
+ * credential. That mode reads the blob the commit will contain (`:path`) for
+ * the paths in the index, so it sees staged content, not the working tree.
  *
  * Exit 1 on any finding.
  */
@@ -33,13 +39,35 @@ const FORBIDDEN_CONTENT = [
   { name: "Stripe secret key", re: /\b(sk|rk)_live_[0-9A-Za-z]{20,}/ },
 ];
 
-const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
-  .split("\0")
-  .filter(Boolean);
+const STAGED = process.argv.includes("--staged");
+const MAX_BYTES = 1_000_000;
+
+function gitPaths(args) {
+  return execFileSync("git", args, { encoding: "utf8", maxBuffer: 8 * MAX_BYTES })
+    .split("\0")
+    .filter(Boolean);
+}
+
+/* `git show :path` is the staged blob — after filters are applied to index
+   content, which is what `git commit` writes. */
+function stagedText(path) {
+  const bytes = execFileSync("git", ["show", `:${path}`], { maxBuffer: 4 * MAX_BYTES });
+  return bytes.length > MAX_BYTES ? null : bytes.toString("utf8");
+}
+
+const entries = (
+  STAGED
+    ? gitPaths(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"])
+    : gitPaths(["ls-files", "-z"])
+).map((path) => ({ path, read: () => (STAGED ? stagedText(path) : readTracked(path)) }));
+
+function readTracked(path) {
+  return statSync(path).size > MAX_BYTES ? null : readFileSync(path, "utf8");
+}
 
 const findings = [];
 
-for (const path of tracked) {
+for (const { path, read } of entries) {
   for (const rule of FORBIDDEN_PATH) {
     if (rule.test(path)) findings.push({ path, line: 0, why: rule.why });
   }
@@ -48,12 +76,11 @@ for (const path of tracked) {
      only slow the scan down. */
   let text;
   try {
-    if (statSync(path).size > 1_000_000) continue;
-    text = readFileSync(path, "utf8");
+    text = read();
   } catch (_) {
     continue;
   }
-  if (text.includes("\0")) continue;
+  if (!text || text.includes("\0")) continue;
 
   const lines = text.split("\n");
   for (let i = 0; i < lines.length; i++) {
@@ -68,12 +95,14 @@ for (const path of tracked) {
 /* One row per path+reason so a file with many matches does not flood the log. */
 const unique = [...new Map(findings.map((f) => [`${f.path}:${f.line}:${f.why}`, f])).values()];
 
+const scope = `${entries.length} ${STAGED ? "staged" : "tracked"} file${entries.length === 1 ? "" : "s"}`;
+
 if (!unique.length) {
-  console.log(`No credentials found in ${tracked.length} tracked files.`);
+  console.log(`No credentials found in ${scope}.`);
   process.exit(0);
 }
 
-console.log(`${unique.length} finding(s) in ${tracked.length} tracked files:\n`);
+console.log(`${unique.length} finding(s) in ${scope}:\n`);
 for (const f of unique) {
   console.log(`  ${f.path}${f.line ? ":" + f.line : ""}  —  ${f.why}`);
 }

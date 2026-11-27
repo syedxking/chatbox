@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# .githooks/pre-commit — what has to be true before a commit exists.
+#
+# Everything here inspects the index (the content the commit will contain),
+# not the working tree, so a half-staged file cannot slip past the checks:
+#
+#   1. node --check on every staged .js/.mjs/.cjs   blocks
+#   2. tools/scan-secrets.mjs --staged              blocks
+#   3. tools/check-ops-secrets.mjs                  reports, warns
+#
+# (3) calls each Operations vendor with the keys in secrets/ over the network.
+# An expired key, or being offline, must not stop unrelated work being
+# committed, so it prints its table and warns; export CHATBOX_HOOK_STRICT=1 to
+# make it block as well.
+#
+# Install : tools/install-hooks.sh    (sets core.hooksPath=.githooks)
+# Bypass  : git commit --no-verify     (for a genuine emergency only)
+set -uo pipefail
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+if ! command -v node >/dev/null 2>&1; then
+	printf 'pre-commit blocked: node is not on PATH, so no check could run.\n' >&2
+	printf 'Install Node 24 (see package.json engines), or commit with --no-verify.\n' >&2
+	exit 1
+fi
+
+staged=()
+while IFS= read -r -d '' path; do
+	staged+=("$path")
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+# Nothing added or modified (e.g. --allow-empty, or only deletions).
+if [ "${#staged[@]}" -eq 0 ]; then
+	exit 0
+fi
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/chatbox-precommit.XXXXXX")" || exit 1
+trap 'rm -rf "$work"' EXIT
+
+blocked=0
+
+# ── 1. syntax ────────────────────────────────────────────────────────────
+# Checking a copy that keeps the original file name means .mjs still parses as
+# a module and .js as CommonJS, exactly as `node --check <path>` does in CI.
+js_count=0
+for path in "${staged[@]}"; do
+	case "$path" in
+	*.js | *.mjs | *.cjs) ;;
+	*) continue ;;
+	esac
+	js_count=$((js_count + 1))
+	copy="$work/$js_count-${path##*/}"
+	if ! git show ":$path" >"$copy" 2>/dev/null; then
+		continue
+	fi
+	if ! node --check "$copy" >"$work/check.out" 2>&1; then
+		printf '  ✗ %s\n' "$path" >&2
+		sed "s|$copy|$path|g" "$work/check.out" | head -6 | sed 's/^/      /' >&2
+		blocked=1
+	fi
+done
+printf 'syntax: %d staged JS file(s) checked\n' "$js_count"
+
+# ── 2. secrets ───────────────────────────────────────────────────────────
+if ! node tools/scan-secrets.mjs --staged; then
+	printf '  ✗ the staged set contains credential material\n' >&2
+	blocked=1
+fi
+
+# ── 3. Operations keys ───────────────────────────────────────────────────
+if node tools/check-ops-secrets.mjs; then
+	printf 'ops keys: none invalid, expired or untested\n'
+elif [ "${CHATBOX_HOOK_STRICT:-0}" = "1" ]; then
+	printf '  ✗ CHATBOX_HOOK_STRICT=1 and an Operations key failed its check\n' >&2
+	blocked=1
+else
+	printf '  ! an Operations key is invalid, expired or untested — not blocking.\n' >&2
+	printf '    Set CHATBOX_HOOK_STRICT=1 to enforce; rerun node tools/check-ops-secrets.mjs.\n' >&2
+fi
+
+if [ "$blocked" -ne 0 ]; then
+	printf '\npre-commit: commit refused. Fix the items above, or --no-verify if you know better.\n' >&2
+	exit 1
+fi
